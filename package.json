@@ -1,0 +1,35 @@
+{
+  "name": "repo-forecast",
+  "version": "1.0.0",
+  "description": "A weather forecast for your codebase: predicts which files will need bug fixes next, from git history alone, and checks its own accuracy.",
+  "type": "module",
+  "bin": {
+    "repo-forecast": "bin/repo-forecast.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node bin/repo-forecast.js https://github.com/expressjs/express -o examples/express.html --open"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "git",
+    "code-quality",
+    "hotspots",
+    "technical-debt",
+    "bus-factor",
+    "visualization",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JoaoGamaa/repo-forecast.git"
+  },
+  "homepage": "https://github.com/JoaoGamaa/repo-forecast#readme",
+  "license": "MIT"
+}

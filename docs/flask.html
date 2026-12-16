@@ -1,0 +1,1524 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flask · Repo Forecast</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌦️</text></svg>"
+    />
+    <style>
+      :root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #e3e6eb;
+  --text: #191919;
+  --text-2: #5f6670;
+  --accent: #257de0;
+  --accent-2: #f47230;
+  --good: #1a8f5a;
+  --warn: #b86e00;
+  --bad: #c43d3d;
+  --sky-1: #dcecff;
+  --sky-2: #f8fbff;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --radius: 14px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+    --bg: #111214;
+    --surface: #191919;
+    --surface-2: #222326;
+    --border: #2e3035;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --accent: #338ced;
+    --accent-2: #e76624;
+    --good: #3fbf7f;
+    --warn: #e0a030;
+    --bad: #ef6b6b;
+    --sky-1: #15233a;
+    --sky-2: #111214;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111214;
+  --surface: #191919;
+  --surface-2: #222326;
+  --border: #2e3035;
+  --text: #efefef;
+  --text-2: #9c9c9c;
+  --accent: #338ced;
+  --accent-2: #e76624;
+  --good: #3fbf7f;
+  --warn: #e0a030;
+  --bad: #ef6b6b;
+  --sky-1: #15233a;
+  --sky-2: #111214;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+}
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- header / hero ---------- */
+.hero {
+  background: linear-gradient(180deg, var(--sky-1), var(--sky-2));
+  border-bottom: 1px solid var(--border);
+  padding: 28px 0 32px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand .logo {
+  font-size: 22px;
+}
+.brand small {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.icon-btn:hover {
+  border-color: var(--accent);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+.today {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.today .big-icon {
+  font-size: 84px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.12));
+}
+.today h1 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.today .sub {
+  color: var(--text-2);
+  margin-top: 6px;
+}
+.headline {
+  margin-top: 14px;
+  font-size: 17px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+}
+.stat .v {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat .l {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+/* ---------- sections ---------- */
+section {
+  margin: 28px 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.section-head p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+nav.toc {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+nav.toc .wrap {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+nav.toc a {
+  color: var(--text-2);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+nav.toc a:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ---------- chips & badges ---------- */
+.seg {
+  display: inline-flex;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.badge.hot {
+  border-color: color-mix(in srgb, var(--bad) 50%, transparent);
+  color: var(--bad);
+}
+.badge.warn {
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+  color: var(--warn);
+}
+.badge.ok {
+  border-color: color-mix(in srgb, var(--good) 50%, transparent);
+  color: var(--good);
+}
+
+/* ---------- treemap ---------- */
+.map-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.crumbs {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text-2);
+  flex: 1;
+  min-width: 200px;
+}
+.crumbs button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+#treemap {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+#treemap svg {
+  display: block;
+}
+#treemap .leaf {
+  cursor: pointer;
+  stroke: var(--surface);
+  stroke-width: 2px;
+}
+#treemap .leaf:hover {
+  stroke: var(--text);
+}
+#treemap .folder-label {
+  font-size: 11.5px;
+  font-family: var(--mono);
+  fill: var(--text-2);
+  cursor: zoom-in;
+}
+#treemap .folder-hit {
+  fill: transparent;
+  cursor: zoom-in;
+}
+#treemap .leaf-label {
+  font-size: 11px;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.legend .ramp {
+  width: 160px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+/* ---------- tooltip ---------- */
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 100;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  padding: 10px 12px;
+  font-size: 13px;
+  max-width: 340px;
+  opacity: 0;
+  transition: opacity 0.08s;
+}
+#tooltip.on {
+  opacity: 1;
+}
+#tooltip .t {
+  font-family: var(--mono);
+  font-weight: 600;
+  word-break: break-all;
+}
+#tooltip .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--text-2);
+}
+#tooltip .row b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- storm list ---------- */
+.storms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+}
+.storm {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+.storm:hover {
+  border-color: var(--accent);
+}
+.storm .wx {
+  font-size: 34px;
+  line-height: 1;
+  text-align: center;
+}
+.storm .wx small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 4px;
+  font-weight: 600;
+}
+.storm .p {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-all;
+}
+.storm ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.storm .dir {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-2);
+  word-break: break-all;
+}
+.spark-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.spark {
+  color: var(--accent);
+}
+.risk-pill {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ---------- fronts ---------- */
+.front {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.front:first-child {
+  border-top: 0;
+}
+.front .pair {
+  font-family: var(--mono);
+  font-size: 13px;
+  word-break: break-all;
+}
+.front .pair a {
+  text-decoration: none;
+}
+.front .pair a:hover {
+  text-decoration: underline;
+}
+.front .pair .arrow {
+  color: var(--text-2);
+  padding: 0 6px;
+}
+.front .meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.front .meter > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* ---------- tables ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+th.sortable:hover {
+  color: var(--text);
+}
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+tbody tr.clickable {
+  cursor: pointer;
+}
+tbody tr.clickable:hover {
+  background: var(--surface-2);
+}
+.table-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.search {
+  flex: 1;
+  max-width: 360px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.scroll {
+  max-height: 520px;
+  overflow: auto;
+}
+.scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+
+/* ---------- timeline ---------- */
+.tl-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.tl-row + .tl-row {
+  margin-top: 8px;
+}
+.tl-label {
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-align: right;
+  padding-bottom: 2px;
+}
+.tl-label b {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+}
+.tl-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-2);
+  margin: 4px 0 0 122px;
+}
+
+/* ---------- skill ---------- */
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.skill-grid .stat .v {
+  font-size: 28px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 150px 1fr 56px;
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13.5px;
+  margin-top: 8px;
+}
+.compare .bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  position: relative;
+  overflow: hidden;
+}
+.compare .bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+}
+.muted {
+  color: var(--text-2);
+}
+.note {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* ---------- drawer ---------- */
+#drawer-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 50;
+}
+#drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(520px, 100vw);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.15);
+  transform: translateX(105%);
+  transition: transform 0.25s ease;
+  z-index: 60;
+  overflow-y: auto;
+  padding: 24px;
+}
+body.drawer-open #drawer {
+  transform: none;
+}
+body.drawer-open #drawer-bg {
+  opacity: 1;
+  pointer-events: auto;
+}
+#drawer h3 {
+  font-family: var(--mono);
+  font-size: 15px;
+  word-break: break-all;
+  margin: 0 0 4px;
+}
+#drawer h4 {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.kv .stat {
+  box-shadow: none;
+  padding: 10px;
+}
+.kv .stat .v {
+  font-size: 19px;
+}
+.component .bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.component .bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.component {
+  display: grid;
+  grid-template-columns: 190px 1fr 36px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.authors li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  padding: 3px 0;
+}
+.authors {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+footer {
+  color: var(--text-2);
+  font-size: 13px;
+  padding: 24px 0 48px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .hero-grid,
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .skill-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .today .big-icon {
+    font-size: 64px;
+  }
+}
+@media print {
+  nav.toc,
+  .icon-btn,
+  #drawer,
+  #drawer-bg {
+    display: none;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="topbar">
+          <div class="brand">
+            <span class="logo" aria-hidden="true">🌦️</span> Repo Forecast
+            <small id="repo-name"></small>
+          </div>
+          <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+        </div>
+        <div class="hero-grid">
+          <div>
+            <div class="today">
+              <div class="big-icon" id="climate-icon" aria-hidden="true"></div>
+              <div>
+                <h1 id="climate-title"></h1>
+                <div class="sub" id="climate-sub"></div>
+              </div>
+            </div>
+            <p class="headline" id="headline"></p>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Sections">
+      <div class="wrap">
+        <a href="#map">Weather map</a>
+        <a href="#storms">Storm warnings</a>
+        <a href="#skill">Forecast accuracy</a>
+        <a href="#fronts">Hidden fronts</a>
+        <a href="#knowledge">Knowledge</a>
+        <a href="#activity">Activity</a>
+        <a href="#all">All files</a>
+      </div>
+    </nav>
+
+    <main class="wrap">
+      <section id="map" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Weather map</h2>
+            <p>Every source file, sized by lines of code. Click a folder to zoom in, a file for details.</p>
+          </div>
+        </div>
+        <div class="map-tools">
+          <div class="crumbs" id="crumbs"></div>
+          <div class="seg" id="color-mode" role="group" aria-label="Colour by">
+            <button type="button" data-mode="risk" aria-pressed="true">Storm risk</button>
+            <button type="button" data-mode="churn">Change rate</button>
+            <button type="button" data-mode="complexity">Complexity</button>
+            <button type="button" data-mode="ownership">Single owner</button>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div id="treemap" role="img" aria-label="Treemap of source files coloured by risk"></div>
+      </section>
+
+      <section id="storms">
+        <div class="section-head">
+          <div>
+            <h2>Storm warnings</h2>
+            <p>The files most likely to need a bug fix next, and why.</p>
+          </div>
+        </div>
+        <div class="storms" id="storm-list"></div>
+      </section>
+
+      <section id="skill" class="card">
+        <div class="section-head">
+          <div>
+            <h2>How good is this forecast?</h2>
+            <p id="skill-intro"></p>
+          </div>
+        </div>
+        <div id="skill-body"></div>
+      </section>
+
+      <section id="fronts" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Hidden fronts</h2>
+            <p>
+              Files that keep changing in the same commits. When they don't import each other, the link lives only in
+              someone's head.
+            </p>
+          </div>
+          <div class="seg" id="front-filter" role="group" aria-label="Filter pairs">
+            <button type="button" data-f="hidden" aria-pressed="true">Hidden only</button>
+            <button type="button" data-f="all" aria-pressed="false">All pairs</button>
+          </div>
+        </div>
+        <div id="front-list"></div>
+      </section>
+
+      <section id="knowledge">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Bus factor by folder</h2>
+                <p>How many people together wrote more than half of each folder.</p>
+              </div>
+            </div>
+            <div id="folders"></div>
+          </div>
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Knowledge islands</h2>
+                <p>Files that one person wrote almost alone. ⚠️ means they haven't committed in 6 months.</p>
+              </div>
+            </div>
+            <div id="islands" class="scroll" style="max-height: 420px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="activity" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Activity, last 52 weeks</h2>
+            <p>Commits per week, and how many of them were bug fixes.</p>
+          </div>
+        </div>
+        <div id="timeline"></div>
+      </section>
+
+      <section id="all" class="card">
+        <div class="section-head">
+          <div>
+            <h2>All files</h2>
+            <p>Sort by any column. This is the table view of the weather map.</p>
+          </div>
+        </div>
+        <div class="table-tools">
+          <input class="search" id="file-search" type="search" placeholder="Filter by path…" aria-label="Filter files" />
+          <span class="muted" id="file-count"></span>
+        </div>
+        <div class="scroll"><table id="file-table"></table></div>
+      </section>
+    </main>
+
+    <footer class="wrap" id="footer"></footer>
+
+    <div id="tooltip" role="tooltip"></div>
+    <div id="drawer-bg"></div>
+    <aside id="drawer" aria-label="File details"></aside>
+
+    <script id="forecast-data" type="application/json">
+      {"tool":{"name":"repo-forecast","version":"1.0.0","url":"https://github.com/JoaoGamaa/repo-forecast"},"repo":{"name":"flask","head":"49943b5a94413a530761350f04e896f76e8d620e","asOf":1793372720000,"firstCommit":1270552377000,"since":null},"totals":{"commits":3682,"fixCommits":498,"authors":833,"files":49,"loc":7838,"stormyLocShare":0.79867313090074,"languages":{"Python":7399,"HTML":309,"CSS":109,"Shell":6,"SQL":15},"weatherCounts":{"storm":7,"rain":8,"cloudy":8,"fair":8,"sunny":18},"climate":{"commits":50,"fixes":9,"fixRatio":0.18,"days":278,"weather":{"id":"fair","icon":"🌤️","label":"Fair"}}},"files":[{"path":"src/flask/sansio/app.py","language":"Python","loc":677,"complexity":1380,"meanIndent":2.04,"maxIndent":9,"imports":["src/flask/__init__.py","src/flask/config.py","src/flask/ctx.py","src/flask/helpers.py","src/flask/json/provider.py","src/flask/logging.py","src/flask/templating.py","src/flask/sansio/scaffold.py","src/flask/testing.py","src/flask/sansio/blueprints.py","src/flask/typing.py"],"revisions":477,"churn":11371,"fixes":67,"authors":[{"name":"David Lord","commits":112,"lines":3483},{"name":"Armin Ronacher","commits":145,"lines":2536},{"name":"pgjones","commits":20,"lines":1892},{"name":"Justin Quick","commits":2,"lines":802},{"name":"David Baumgold","commits":1,"lines":428},{"name":"yk396","commits":1,"lines":367},{"name":"Phil Schaf","commits":8,"lines":329},{"name":"defuz","commits":10,"lines":131},{"name":"Ron DuPlain","commits":15,"lines":104},{"name":"kadai0308","commits":1,"lines":84},{"name":"Markus Unterwaditzer","commits":8,"lines":74},{"name":"cerickson","commits":3,"lines":68},{"name":"Thomas Waldmann","commits":7,"lines":60},{"name":"Matthias Paulsen","commits":1,"lines":48},{"name":"ThiefMaster","commits":6,"lines":45},{"name":"Ivan Sushkov","commits":1,"lines":45},{"name":"Scott Crosby","commits":1,"lines":45},{"name":"Matt Chisholm","commits":1,"lines":39},{"name":"dzcode","commits":1,"lines":30},{"name":"kevinanew","commits":1,"lines":29},{"name":"jab","commits":1,"lines":28},{"name":"Martijn Pieters","commits":2,"lines":25},{"name":"Pedro Algarvio","commits":4,"lines":23},{"name":"Mikael Åhlén","commits":1,"lines":23},{"name":"Matt Wright","commits":3,"lines":22},{"name":"John Moutafis","commits":2,"lines":21},{"name":"Chris Rebert","commits":4,"lines":20},{"name":"Jimmy McCarthy","commits":2,"lines":20},{"name":"Alan Hamlett","commits":2,"lines":20},{"name":"Finbarr O'Callaghan","commits":2,"lines":20},{"name":"Aviv Cohn","commits":1,"lines":18},{"name":"xtreak","commits":1,"lines":17},{"name":"Thomas Sanjurjo","commits":1,"lines":17},{"name":"mvantellingen","commits":1,"lines":17},{"name":"Raphael Deem","commits":1,"lines":16},{"name":"James Saryerwinnie","commits":1,"lines":16},{"name":"Simon Sapin","commits":2,"lines":14},{"name":"linchiwei123","commits":1,"lines":13},{"name":"lord63","commits":3,"lines":12},{"name":"Alex Hedges","commits":1,"lines":12},{"name":"John Zeringue","commits":1,"lines":12},{"name":"Timo Furrer","commits":1,"lines":12},{"name":"Tim Hoagland","commits":1,"lines":11},{"name":"Florian Sachs","commits":1,"lines":11},{"name":"Karol Kuczmarski","commits":1,"lines":11},{"name":"Jonah Lawrence","commits":2,"lines":10},{"name":"Grey Li","commits":1,"lines":10},{"name":"Anthony Plunkett","commits":1,"lines":10},{"name":"Jimmy Jia","commits":1,"lines":9},{"name":"Steffen Prince","commits":1,"lines":9},{"name":"shidenggui","commits":1,"lines":8},{"name":"Charles-Axel Dein","commits":1,"lines":8},{"name":"Marat Sharafutdinov","commits":1,"lines":7},{"name":"Diggory Blake","commits":2,"lines":6},{"name":"Pascal Corpet","commits":1,"lines":6},{"name":"Bogdan Opanchuk","commits":1,"lines":6},{"name":"Jeenu Viswambharan","commits":1,"lines":6},{"name":"Bijan Vakili","commits":1,"lines":6},{"name":"Afonso Queirós","commits":1,"lines":6},{"name":"Ivan Velichko","commits":1,"lines":6},{"name":"Christian Becker","commits":1,"lines":5},{"name":"Daniel Richman","commits":1,"lines":5},{"name":"Robert Picard","commits":1,"lines":5},{"name":"Steve Leonard","commits":1,"lines":5},{"name":"Rémy Roy","commits":1,"lines":5},{"name":"florentx","commits":1,"lines":5},{"name":"Petr Zemek","commits":2,"lines":4},{"name":"Daniel Neuhäuser","commits":2,"lines":4},{"name":"jackwardell","commits":1,"lines":4},{"name":"raymond-devries","commits":1,"lines":4},{"name":"Jon S. Stumpf","commits":1,"lines":4},{"name":"Daniel Pope","commits":1,"lines":4},{"name":"Josh Holland","commits":1,"lines":4},{"name":"Static","commits":1,"lines":4},{"name":"Pablo Marti","commits":1,"lines":4},{"name":"Joe Esposito","commits":1,"lines":4},{"name":"jgraeme","commits":1,"lines":4},{"name":"Colin Adams","commits":1,"lines":3},{"name":"Pedro Torcatt","commits":1,"lines":3},{"name":"vorelq","commits":1,"lines":3},{"name":"garenchan","commits":1,"lines":3},{"name":"John Bodley","commits":1,"lines":3},{"name":"Clenimar Filemon","commits":1,"lines":3},{"name":"Wang Haowei","commits":1,"lines":3},{"name":"subhajitsaha01","commits":1,"lines":2},{"name":"bre-17387639","commits":1,"lines":2},{"name":"Heisenberg","commits":1,"lines":2},{"name":"Maxim G. Ivanov","commits":1,"lines":2},{"name":"Yang Yang","commits":1,"lines":2},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Yourun-Proger","commits":1,"lines":2},{"name":"laggardkernel","commits":1,"lines":2},{"name":"Christopher Nguyen","commits":1,"lines":2},{"name":"Frankie Liu","commits":1,"lines":2},{"name":"EtiennePelletier","commits":1,"lines":2},{"name":"moyosore","commits":1,"lines":2},{"name":"Jesse Roberts","commits":1,"lines":2},{"name":"grahamlutz","commits":1,"lines":2},{"name":"Andrey Kislyuk","commits":1,"lines":2},{"name":"Neil Grey","commits":1,"lines":2},{"name":"Sobolev Nikita","commits":1,"lines":2},{"name":"Hsiaoming Yang","commits":1,"lines":2},{"name":"小明","commits":1,"lines":2},{"name":"Akbar Ibrahim","commits":1,"lines":2},{"name":"Josh Soref","commits":1,"lines":2},{"name":"georgschoelly","commits":1,"lines":2},{"name":"Dave Barker","commits":1,"lines":2},{"name":"Jannis Leidel","commits":1,"lines":2},{"name":"Joshua Carp","commits":1,"lines":2},{"name":"Christopher Bunn","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Michael Hall","commits":1,"lines":2},{"name":"James Brewer","commits":1,"lines":2},{"name":"Shalabh Aggarwal","commits":1,"lines":2},{"name":"mjfroehlich","commits":1,"lines":2},{"name":"Alexis Svinartchouk","commits":1,"lines":2},{"name":"Day Barr","commits":1,"lines":2},{"name":"Maximilian Hils","commits":1,"lines":2},{"name":"Kevin Burke","commits":1,"lines":2},{"name":"Serge S. Koval","commits":1,"lines":2},{"name":"Mark Steve Samson","commits":1,"lines":2},{"name":"Tobias Bieniek","commits":1,"lines":2},{"name":"Trey Long","commits":1,"lines":2},{"name":"Ryan Macy","commits":1,"lines":2},{"name":"Paul McMillan","commits":1,"lines":2},{"name":"ekoka","commits":1,"lines":2},{"name":"Jesse Dubay","commits":1,"lines":2},{"name":"Sean Reifschneider","commits":1,"lines":2},{"name":"Dag Odenhall","commits":1,"lines":2},{"name":"Fadhel_Chaabane","commits":1,"lines":1},{"name":"Steven Loria","commits":1,"lines":1},{"name":"Miguel Grinberg","commits":1,"lines":1}],"mainAuthor":"David Lord","ownership":0.306,"lastChange":1791381774000,"firstChange":1278094858000,"monthly":[0,0,2,1,0,0,1,0,0,0,0,1],"components":{"hotspot":0.979,"fixes":0.979,"diffusion":0.694,"churnRank":1,"complexityRank":0.979},"risk":94,"weather":"storm","reasons":["Changes a lot: 477 commits (top 1% of 49 files)","Complex: 677 lines, nested up to 9 levels (top 2%)","67 bug-fix commits touched it","132 people edit it and no one owns more than 31%"]},{"path":"src/flask/app.py","language":"Python","loc":1277,"complexity":3090,"meanIndent":2.42,"maxIndent":9,"imports":["src/flask/__init__.py","src/flask/ctx.py","src/flask/globals.py","src/flask/helpers.py","src/flask/sansio/app.py","src/flask/sessions.py","src/flask/signals.py","src/flask/templating.py","src/flask/wrappers.py","src/flask/testing.py","src/flask/typing.py","src/flask/debughelpers.py"],"revisions":34,"churn":2265,"fixes":6,"authors":[{"name":"pgjones","commits":6,"lines":1493},{"name":"David Lord","commits":26,"lines":753},{"name":"lkk7","commits":1,"lines":11},{"name":"bre-17387639","commits":1,"lines":8}],"mainAuthor":"pgjones","ownership":0.659,"lastChange":1793372609000,"firstChange":1692466514000,"monthly":[0,0,2,3,0,0,0,0,0,2,1,3],"components":{"hotspot":1,"fixes":1,"diffusion":0.341,"churnRank":0.667,"complexityRank":1},"risk":90,"weather":"storm","reasons":["Complex: 1277 lines, nested up to 9 levels (top 1%)","6 bug-fix commits touched it"]},{"path":"src/flask/helpers.py","language":"Python","loc":503,"complexity":735,"meanIndent":1.46,"maxIndent":7,"imports":["src/flask/globals.py","src/flask/signals.py","src/flask/wrappers.py","src/flask/__init__.py","src/flask/typing.py"],"revisions":289,"churn":5372,"fixes":42,"authors":[{"name":"David Lord","commits":78,"lines":2338},{"name":"Armin Ronacher","commits":76,"lines":1002},{"name":"Justin Quick","commits":2,"lines":336},{"name":"David Baumgold","commits":1,"lines":289},{"name":"Ron DuPlain","commits":13,"lines":286},{"name":"pgjones","commits":10,"lines":207},{"name":"Markus Unterwaditzer","commits":9,"lines":86},{"name":"Grey Li","commits":3,"lines":68},{"name":"ThiefMaster","commits":2,"lines":54},{"name":"defuz","commits":6,"lines":44},{"name":"Simon Sapin","commits":2,"lines":39},{"name":"Ivan Sushkov","commits":1,"lines":38},{"name":"Antonio Larrosa","commits":4,"lines":37},{"name":"Joël Charles","commits":1,"lines":36},{"name":"Giampaolo Eusebi","commits":1,"lines":32},{"name":"Dan Sully","commits":1,"lines":31},{"name":"dzcode","commits":1,"lines":27},{"name":"Tim Hoagland","commits":1,"lines":24},{"name":"Ned Jackson Lovely","commits":2,"lines":23},{"name":"Christoph Heer","commits":1,"lines":21},{"name":"José Oliveira","commits":1,"lines":20},{"name":"Thomas Waldmann","commits":6,"lines":19},{"name":"Daniel Neuhäuser","commits":4,"lines":16},{"name":"Keyan Pishdadian","commits":1,"lines":16},{"name":"Scott Crosby","commits":1,"lines":14},{"name":"Timo Furrer","commits":1,"lines":14},{"name":"John Hobbs","commits":1,"lines":14},{"name":"Hsiaoming Yang","commits":1,"lines":13},{"name":"Prachi Shirish Khadke","commits":1,"lines":13},{"name":"Max Countryman","commits":1,"lines":12},{"name":"Matt Robenolt","commits":1,"lines":11},{"name":"Dave Shawley","commits":1,"lines":11},{"name":"Ignasi Bosch","commits":1,"lines":10},{"name":"Marc Abramowitz","commits":1,"lines":10},{"name":"Anthony Plunkett","commits":1,"lines":9},{"name":"David Hou","commits":1,"lines":9},{"name":"Petr Zemek","commits":3,"lines":8},{"name":"yk396","commits":1,"lines":8},{"name":"Edward Z. Yang","commits":1,"lines":8},{"name":"Steven Osborn","commits":1,"lines":8},{"name":"Thomas Schranz","commits":1,"lines":7},{"name":"Priit Laes","commits":2,"lines":6},{"name":"Joshua Bronson","commits":2,"lines":4},{"name":"Christian Becker","commits":2,"lines":4},{"name":"Frost Ming","commits":1,"lines":4},{"name":"Jon S. Stumpf","commits":1,"lines":4},{"name":"Roman","commits":1,"lines":4},{"name":"Thiago de Arruda","commits":1,"lines":4},{"name":"Georg Brandl","commits":1,"lines":4},{"name":"David","commits":1,"lines":3},{"name":"Dan Mirsky","commits":1,"lines":3},{"name":"Paul Butler","commits":1,"lines":3},{"name":"Pete Beardmore","commits":1,"lines":3},{"name":"garenchan","commits":1,"lines":3},{"name":"Paulo Poiati","commits":1,"lines":3},{"name":"Sharoon Thomas","commits":1,"lines":3},{"name":"Tero Vuotila","commits":1,"lines":2},{"name":"bre-17387639","commits":1,"lines":2},{"name":"Daniel Isaac","commits":1,"lines":2},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"brettlangdon","commits":1,"lines":2},{"name":"Sebastian Höffner","commits":1,"lines":2},{"name":"frostming","commits":1,"lines":2},{"name":"Ryan Thielke","commits":1,"lines":2},{"name":"icreatedanaccount","commits":1,"lines":2},{"name":"RyanSquared","commits":1,"lines":2},{"name":"Kim Blomqvist","commits":1,"lines":2},{"name":"Bruno Thalmann","commits":1,"lines":2},{"name":"Shipeng Feng","commits":1,"lines":2},{"name":"nivm","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"cgar","commits":1,"lines":2},{"name":"Zachary Wright Heller","commits":1,"lines":2},{"name":"Mitchell Peabody","commits":1,"lines":2},{"name":"Massimo Santini","commits":1,"lines":2},{"name":"Dan Callahan","commits":1,"lines":2},{"name":"Dag Odenhall","commits":1,"lines":2},{"name":"Ivo Danihelka","commits":1,"lines":2},{"name":"jgraeme","commits":1,"lines":2},{"name":"Stephane Wirtel","commits":1,"lines":2},{"name":"rocambolesque","commits":1,"lines":1}],"mainAuthor":"David Lord","ownership":0.435,"lastChange":1791380834000,"firstChange":1278094858000,"monthly":[0,0,1,1,1,0,0,0,0,1,0,1],"components":{"hotspot":0.927,"fixes":0.938,"diffusion":0.565,"churnRank":0.979,"complexityRank":0.896},"risk":88,"weather":"storm","reasons":["Changes a lot: 289 commits (top 2% of 49 files)","Complex: 503 lines, nested up to 7 levels (top 10%)","42 bug-fix commits touched it","81 people edit it and no one owns more than 44%"]},{"path":"src/flask/cli.py","language":"Python","loc":823,"complexity":1379,"meanIndent":1.68,"maxIndent":6,"imports":["src/flask/globals.py","src/flask/helpers.py","src/flask/app.py","src/flask/__init__.py","src/flask/typing.py"],"revisions":182,"churn":4841,"fixes":22,"authors":[{"name":"David Lord","commits":72,"lines":2319},{"name":"Armin Ronacher","commits":31,"lines":1349},{"name":"David Baumgold","commits":1,"lines":339},{"name":"Hendrik Makait","commits":6,"lines":283},{"name":"Grey Li","commits":8,"lines":53},{"name":"Miguel Grinberg","commits":3,"lines":39},{"name":"Kiss György","commits":2,"lines":31},{"name":"RamiC","commits":2,"lines":31},{"name":"ThiefMaster","commits":2,"lines":30},{"name":"na2shell","commits":1,"lines":27},{"name":"Mickaël Guérin","commits":1,"lines":22},{"name":"K900","commits":1,"lines":18},{"name":"EtiennePelletier","commits":1,"lines":18},{"name":"Rohan salwan","commits":1,"lines":17},{"name":"pgjones","commits":1,"lines":17},{"name":"Bruno Rocha","commits":2,"lines":16},{"name":"Jon S. Stumpf","commits":1,"lines":14},{"name":"Adarsh Sharma","commits":1,"lines":14},{"name":"Paul Brown","commits":1,"lines":14},{"name":"cslecrone","commits":1,"lines":13},{"name":"Hsiaoming Yang","commits":2,"lines":10},{"name":"bre-17387639","commits":1,"lines":10},{"name":"Markus Unterwaditzer","commits":3,"lines":9},{"name":"DailyDreaming","commits":1,"lines":9},{"name":"Henry Kobin","commits":1,"lines":9},{"name":"Daniel Pope","commits":1,"lines":8},{"name":"Kenneth Reitz","commits":1,"lines":8},{"name":"Nate Prewitt","commits":1,"lines":8},{"name":"garenchan","commits":2,"lines":7},{"name":"Junior Báez","commits":1,"lines":7},{"name":"Josiah Philipsen","commits":1,"lines":6},{"name":"jphilipsen05","commits":1,"lines":6},{"name":"Sven-Hendrik Haase","commits":2,"lines":5},{"name":"James Warne","commits":1,"lines":5},{"name":"George Waters","commits":1,"lines":4},{"name":"Tony Huang","commits":1,"lines":4},{"name":"lizard","commits":1,"lines":4},{"name":"DamianSkrzypczak","commits":1,"lines":4},{"name":"Dilan Coss","commits":1,"lines":4},{"name":"Gabriel Saldanha","commits":1,"lines":4},{"name":"Briehan Lombaard","commits":1,"lines":4},{"name":"Ed Brannin","commits":1,"lines":4},{"name":"Clenimar Filemon","commits":1,"lines":4},{"name":"defuz","commits":1,"lines":4},{"name":"Petr Zemek","commits":1,"lines":4},{"name":"hauntsaninja","commits":1,"lines":2},{"name":"ongopongo","commits":1,"lines":2},{"name":"Nils Philippsen","commits":1,"lines":2},{"name":"Sang Min Park","commits":1,"lines":2},{"name":"Rohan Talip","commits":1,"lines":2},{"name":"Suraj Chafle","commits":1,"lines":2},{"name":"Roy Crihfield","commits":1,"lines":2},{"name":"Michael Recachinas","commits":1,"lines":2},{"name":"Yoav Ram","commits":1,"lines":2},{"name":"GunWoo Choi","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Marc Schlaich","commits":1,"lines":2},{"name":"Erik Rose","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.479,"lastChange":1791380834000,"firstChange":1398684383000,"monthly":[0,0,0,0,0,0,1,2,0,0,0,1],"components":{"hotspot":0.948,"fixes":0.896,"diffusion":0.521,"churnRank":0.958,"complexityRank":0.958},"risk":87,"weather":"storm","reasons":["Changes a lot: 182 commits (top 4% of 49 files)","Complex: 823 lines, nested up to 6 levels (top 4%)","22 bug-fix commits touched it","58 people edit it and no one owns more than 48%"]},{"path":"src/flask/sessions.py","language":"Python","loc":279,"complexity":493,"meanIndent":1.77,"maxIndent":5,"imports":["src/flask/json/tag.py","src/flask/app.py","src/flask/wrappers.py","src/flask/typing.py"],"revisions":92,"churn":1892,"fixes":9,"authors":[{"name":"David Lord","commits":39,"lines":752},{"name":"Armin Ronacher","commits":22,"lines":574},{"name":"Josh Rowe","commits":1,"lines":147},{"name":"David Baumgold","commits":1,"lines":78},{"name":"pgjones","commits":1,"lines":70},{"name":"Mihir Singh","commits":1,"lines":58},{"name":"Jakub Stasiak","commits":1,"lines":50},{"name":"Raphael Deem","commits":1,"lines":24},{"name":"defuz","commits":1,"lines":18},{"name":"Doron Horwitz","commits":1,"lines":16},{"name":"Nina Zakharenko","commits":1,"lines":15},{"name":"Daniel Neuhäuser","commits":2,"lines":12},{"name":"Fadhel_Chaabane","commits":1,"lines":11},{"name":"Thomas Waldmann","commits":3,"lines":9},{"name":"uedvt359","commits":1,"lines":9},{"name":"Mathurshan Vimalesvaran","commits":1,"lines":8},{"name":"José Oliveira","commits":1,"lines":6},{"name":"Timo Furrer","commits":1,"lines":5},{"name":"xtreak","commits":1,"lines":4},{"name":"Mieszko","commits":1,"lines":4},{"name":"James Addison","commits":1,"lines":3},{"name":"Kevin Kirsche","commits":1,"lines":3},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Clenimar Filemon","commits":1,"lines":2},{"name":"ThiefMaster","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Petr Zemek","commits":1,"lines":2},{"name":"Aaron Schumacher","commits":1,"lines":2},{"name":"max demian","commits":1,"lines":2},{"name":"enkore","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.397,"lastChange":1791380834000,"firstChange":1310034325000,"monthly":[1,0,1,1,0,0,0,0,0,0,0,1],"components":{"hotspot":0.864,"fixes":0.917,"diffusion":0.603,"churnRank":0.854,"complexityRank":0.833},"risk":84,"weather":"storm","reasons":["Changes a lot: 92 commits (top 15% of 49 files)","Complex: 279 lines, nested up to 5 levels (top 17%)","9 bug-fix commits touched it","30 people edit it and no one owns more than 40%"]},{"path":"src/flask/testing.py","language":"Python","loc":227,"complexity":432,"meanIndent":1.9,"maxIndent":5,"imports":["src/flask/cli.py","src/flask/sessions.py","src/flask/app.py","src/flask/typing.py"],"revisions":86,"churn":1327,"fixes":12,"authors":[{"name":"David Lord","commits":42,"lines":692},{"name":"Armin Ronacher","commits":14,"lines":206},{"name":"Daniel Pope","commits":3,"lines":126},{"name":"David Baumgold","commits":1,"lines":82},{"name":"pgjones","commits":2,"lines":65},{"name":"Pedro Algarvio","commits":1,"lines":26},{"name":"Adam Byrtek","commits":3,"lines":25},{"name":"Ivan Velichko","commits":1,"lines":19},{"name":"Fantix King","commits":1,"lines":17},{"name":"Michael Recachinas","commits":1,"lines":14},{"name":"Benjamin Dopplinger","commits":1,"lines":9},{"name":"Markus Unterwaditzer","commits":2,"lines":8},{"name":"Thomas Waldmann","commits":2,"lines":6},{"name":"Hsiaoming Yang","commits":1,"lines":6},{"name":"Igor Kasianov","commits":1,"lines":4},{"name":"kurtatter","commits":1,"lines":3},{"name":"bre-17387639","commits":1,"lines":3},{"name":"lkk7","commits":1,"lines":2},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Jon S. Stumpf","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Paulo Bu","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"Ron DuPlain","commits":1,"lines":2},{"name":"Michał Bartoszkiewicz","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.521,"lastChange":1786477485000,"firstChange":1278318678000,"monthly":[0,0,0,0,0,0,0,0,0,1,0,0],"components":{"hotspot":0.843,"fixes":0.958,"diffusion":0.479,"churnRank":0.833,"complexityRank":0.813},"risk":82,"weather":"storm","reasons":["Changes a lot: 86 commits (top 17% of 49 files)","Complex: 227 lines, nested up to 5 levels (top 19%)","12 bug-fix commits touched it"]},{"path":"src/flask/wrappers.py","language":"Python","loc":174,"complexity":299,"meanIndent":1.72,"maxIndent":4,"imports":["src/flask/__init__.py","src/flask/globals.py","src/flask/helpers.py","src/flask/debughelpers.py","src/flask/typing.py"],"revisions":102,"churn":1648,"fixes":11,"authors":[{"name":"David Lord","commits":27,"lines":494},{"name":"Adam Byrtek","commits":8,"lines":407},{"name":"Armin Ronacher","commits":24,"lines":259},{"name":"EtiennePelletier","commits":1,"lines":90},{"name":"Justin Quick","commits":2,"lines":64},{"name":"Jeffrey Finkelstein","commits":2,"lines":57},{"name":"pgjones","commits":2,"lines":45},{"name":"Anton I. Sipos","commits":1,"lines":39},{"name":"Keyan Pishdadian","commits":7,"lines":32},{"name":"defuz","commits":3,"lines":22},{"name":"David Baumgold","commits":1,"lines":20},{"name":"fphonor","commits":1,"lines":18},{"name":"max demian","commits":1,"lines":12},{"name":"Grant Wu","commits":1,"lines":11},{"name":"Miguel Grinberg","commits":1,"lines":11},{"name":"Markus Unterwaditzer","commits":2,"lines":9},{"name":"Steve Romanow","commits":1,"lines":8},{"name":"jgraeme","commits":1,"lines":6},{"name":"Thomas Waldmann","commits":2,"lines":4},{"name":"bre-17387639","commits":1,"lines":4},{"name":"Henry Chladil","commits":1,"lines":4},{"name":"Augustus D'Souza","commits":1,"lines":4},{"name":"INADA Naoki","commits":1,"lines":4},{"name":"Will Bowlin","commits":1,"lines":4},{"name":"Jon S. Stumpf","commits":1,"lines":3},{"name":"Jiri Kuncar","commits":1,"lines":3},{"name":"Adam Dangoor","commits":1,"lines":2},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"ThiefMaster","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"raimu","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"Finbarr O'Callaghan","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.3,"lastChange":1793371534000,"firstChange":1278094858000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,1],"components":{"hotspot":0.801,"fixes":0.875,"diffusion":0.7,"churnRank":0.875,"complexityRank":0.771},"risk":81,"weather":"storm","reasons":["Changes a lot: 102 commits (top 13% of 49 files)","11 bug-fix commits touched it","33 people edit it and no one owns more than 30%"]},{"path":"src/flask/sansio/scaffold.py","language":"Python","loc":539,"complexity":1054,"meanIndent":1.96,"maxIndent":8,"imports":["src/flask/__init__.py","src/flask/helpers.py","src/flask/templating.py","src/flask/typing.py"],"revisions":56,"churn":2344,"fixes":4,"authors":[{"name":"David Lord","commits":29,"lines":1259},{"name":"pgjones","commits":10,"lines":457},{"name":"yk396","commits":1,"lines":411},{"name":"ThiefMaster","commits":1,"lines":50},{"name":"Qingpeng Li","commits":1,"lines":43},{"name":"Evgeny Prigorodov","commits":1,"lines":37},{"name":"Pascal Corpet","commits":1,"lines":27},{"name":"Tushar Sadhwani","commits":1,"lines":21},{"name":"Alex Hedges","commits":3,"lines":10},{"name":"Pedro Torcatt","commits":1,"lines":8},{"name":"Yourun-Proger","commits":1,"lines":6},{"name":"Chris Hallacy","commits":1,"lines":4},{"name":"Cody Scott","commits":1,"lines":3},{"name":"Maxim G. Ivanov","commits":1,"lines":2},{"name":"Numerlor","commits":1,"lines":2},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Grey Li","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.537,"lastChange":1786479318000,"firstChange":1596293158000,"monthly":[0,0,0,0,0,0,0,0,0,1,0,0],"components":{"hotspot":0.885,"fixes":0.792,"diffusion":0.463,"churnRank":0.729,"complexityRank":0.917},"risk":79,"weather":"rain","reasons":["Complex: 539 lines, nested up to 8 levels (top 8%)","4 bug-fix commits touched it"]},{"path":"src/flask/ctx.py","language":"Python","loc":392,"complexity":709,"meanIndent":1.81,"maxIndent":4,"imports":["src/flask/__init__.py","src/flask/globals.py","src/flask/helpers.py","src/flask/signals.py","src/flask/app.py","src/flask/sessions.py","src/flask/wrappers.py","src/flask/typing.py"],"revisions":113,"churn":2105,"fixes":13,"authors":[{"name":"David Lord","commits":38,"lines":1140},{"name":"Armin Ronacher","commits":40,"lines":617},{"name":"pgjones","commits":4,"lines":100},{"name":"Justin Quick","commits":2,"lines":62},{"name":"David Baumgold","commits":1,"lines":51},{"name":"Dave Chevell","commits":1,"lines":18},{"name":"Martijn Pieters","commits":1,"lines":12},{"name":"ThiefMaster","commits":2,"lines":11},{"name":"mvantellingen","commits":1,"lines":11},{"name":"Yourun-Proger","commits":1,"lines":10},{"name":"Scott Crosby","commits":1,"lines":9},{"name":"Jarek Piórkowski","commits":1,"lines":9},{"name":"Kyle Wild","commits":2,"lines":8},{"name":"Daniel Neuhäuser","commits":2,"lines":7},{"name":"Matthew Preble","commits":1,"lines":6},{"name":"Elad Moshe","commits":1,"lines":6},{"name":"defuz","commits":2,"lines":4},{"name":"Thomas Waldmann","commits":2,"lines":4},{"name":"Ron DuPlain","commits":1,"lines":3},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Marc Hernandez Cabot","commits":1,"lines":2},{"name":"Arnav Borborah","commits":1,"lines":2},{"name":"Sebastian Jakubiak","commits":1,"lines":2},{"name":"lord63","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Petr Zemek","commits":1,"lines":2},{"name":"Matt Wright","commits":1,"lines":2},{"name":"Michał Bartoszkiewicz","commits":1,"lines":1}],"mainAuthor":"David Lord","ownership":0.542,"lastChange":1777692710000,"firstChange":1278094858000,"monthly":[0,0,0,3,1,0,1,0,0,0,0,0],"components":{"hotspot":0.896,"fixes":0.729,"diffusion":0.458,"churnRank":0.917,"complexityRank":0.875},"risk":78,"weather":"rain","reasons":["Changes a lot: 113 commits (top 8% of 49 files)","Complex: 392 lines, nested up to 4 levels (top 13%)","13 bug-fix commits touched it"]},{"path":"src/flask/sansio/blueprints.py","language":"Python","loc":553,"complexity":1143,"meanIndent":2.07,"maxIndent":5,"imports":["src/flask/__init__.py","src/flask/sansio/scaffold.py","src/flask/sansio/app.py","src/flask/typing.py"],"revisions":112,"churn":2626,"fixes":21,"authors":[{"name":"David Lord","commits":38,"lines":997},{"name":"pgjones","commits":17,"lines":511},{"name":"Armin Ronacher","commits":14,"lines":454},{"name":"yk396","commits":1,"lines":177},{"name":"David Baumgold","commits":1,"lines":167},{"name":"Ron DuPlain","commits":3,"lines":85},{"name":"kadai0308","commits":1,"lines":41},{"name":"Alex Hedges","commits":2,"lines":23},{"name":"Kenneth Reitz","commits":2,"lines":22},{"name":"Anthony Plunkett","commits":1,"lines":21},{"name":"Grey Li","commits":1,"lines":16},{"name":"Wouter Van Hemel","commits":1,"lines":11},{"name":"Reisen","commits":1,"lines":11},{"name":"Josh Michael Karamuth","commits":1,"lines":9},{"name":"Chris Hallacy","commits":1,"lines":8},{"name":"RamiC","commits":1,"lines":7},{"name":"Pascal Corpet","commits":1,"lines":6},{"name":"Pedro Algarvio","commits":2,"lines":5},{"name":"Marat Sharafutdinov","commits":1,"lines":5},{"name":"Hsiaoming Yang","commits":1,"lines":5},{"name":"ThiefMaster","commits":2,"lines":4},{"name":"Michał Bartoszkiewicz","commits":1,"lines":4},{"name":"Markus Unterwaditzer","commits":2,"lines":3},{"name":"Evgeny Mozhaev","commits":1,"lines":3},{"name":"Yourun-Proger","commits":1,"lines":3},{"name":"Daniel Pope","commits":1,"lines":3},{"name":"Maxim G. Ivanov","commits":1,"lines":2},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Matěj Volf","commits":1,"lines":2},{"name":"WolframAlph","commits":1,"lines":2},{"name":"Frankie Liu","commits":1,"lines":2},{"name":"zcchen","commits":1,"lines":2},{"name":"Caratpine","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"defuz","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"Hyunjun Kim","commits":1,"lines":2},{"name":"Sean Vieira","commits":1,"lines":2},{"name":"Michael E. Karpeles","commits":1,"lines":1}],"mainAuthor":"David Lord","ownership":0.38,"lastChange":1755632001000,"firstChange":1306677298000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.815,"fixes":0.771,"diffusion":0.62,"churnRank":0.896,"complexityRank":0.938},"risk":77,"weather":"rain","reasons":["Changes a lot: 112 commits (top 10% of 49 files)","Complex: 553 lines, nested up to 5 levels (top 6%)","21 bug-fix commits touched it","39 people edit it and no one owns more than 38%"]},{"path":"src/flask/views.py","language":"Python","loc":116,"complexity":225,"meanIndent":1.94,"maxIndent":5,"imports":["src/flask/__init__.py","src/flask/globals.py","src/flask/typing.py"],"revisions":46,"churn":590,"fixes":4,"authors":[{"name":"David Lord","commits":17,"lines":303},{"name":"Armin Ronacher","commits":5,"lines":164},{"name":"pgjones","commits":2,"lines":29},{"name":"FND","commits":3,"lines":20},{"name":"David Baumgold","commits":1,"lines":14},{"name":"max demian","commits":1,"lines":8},{"name":"Antoine Catton","commits":1,"lines":6},{"name":"Miguel Grinberg","commits":1,"lines":5},{"name":"Thomas Waldmann","commits":1,"lines":5},{"name":"bre-17387639","commits":1,"lines":4},{"name":"Bhushan Mohanraj","commits":1,"lines":4},{"name":"LeeW","commits":1,"lines":4},{"name":"kaveh","commits":1,"lines":4},{"name":"Benjamin Dopplinger","commits":1,"lines":2},{"name":"Daniel Quinn","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Petr Zemek","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"Oliver Beattie","commits":1,"lines":2},{"name":"Jon Parise","commits":1,"lines":2},{"name":"Jeffrey Finkelstein","commits":1,"lines":2},{"name":"Priit Laes","commits":1,"lines":2},{"name":"Joel Perras","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.514,"lastChange":1786487569000,"firstChange":1309257949000,"monthly":[0,0,0,0,0,0,0,0,0,1,0,0],"components":{"hotspot":0.728,"fixes":0.854,"diffusion":0.486,"churnRank":0.708,"complexityRank":0.688},"risk":73,"weather":"rain","reasons":["4 bug-fix commits touched it"]},{"path":"src/flask/config.py","language":"Python","loc":281,"complexity":625,"meanIndent":2.22,"maxIndent":6,"imports":["src/flask/sansio/app.py","src/flask/json/__init__.py","src/flask/typing.py"],"revisions":68,"churn":933,"fixes":5,"authors":[{"name":"David Lord","commits":18,"lines":356},{"name":"pgjones","commits":4,"lines":149},{"name":"Justin Quick","commits":2,"lines":139},{"name":"Matt Wright","commits":2,"lines":61},{"name":"Daniel Neuhäuser","commits":7,"lines":45},{"name":"Armin Ronacher","commits":8,"lines":35},{"name":"David Baumgold","commits":1,"lines":33},{"name":"Aaron Kavlie","commits":4,"lines":20},{"name":"Thomas Waldmann","commits":4,"lines":11},{"name":"AntoineMath","commits":1,"lines":11},{"name":"Jason Brazeal","commits":1,"lines":11},{"name":"Bryan Stitt","commits":2,"lines":9},{"name":"defuz","commits":1,"lines":8},{"name":"Karuna Tata","commits":1,"lines":6},{"name":"ThiefMaster","commits":1,"lines":6},{"name":"Thomas Rhines","commits":1,"lines":5},{"name":"Douglas Thor","commits":1,"lines":4},{"name":"Matthias Bussonnier","commits":1,"lines":4},{"name":"Ron DuPlain","commits":1,"lines":4},{"name":"Dave Shawley","commits":1,"lines":3},{"name":"Jeff Weber","commits":1,"lines":3},{"name":"Shanavas M","commits":1,"lines":2},{"name":"Jochen Kupperschmidt","commits":1,"lines":2},{"name":"Markus Unterwaditzer","commits":1,"lines":2},{"name":"lord63","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.382,"lastChange":1730403053000,"firstChange":1278094858000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.667,"fixes":0.708,"diffusion":0.618,"churnRank":0.771,"complexityRank":0.854},"risk":67,"weather":"rain","reasons":["Complex: 281 lines, nested up to 6 levels (top 15%)","5 bug-fix commits touched it","26 people edit it and no one owns more than 38%"]},{"path":"src/flask/json/provider.py","language":"Python","loc":163,"complexity":249,"meanIndent":1.53,"maxIndent":3,"imports":["src/flask/sansio/app.py","src/flask/json/__init__.py","src/flask/typing.py"],"revisions":12,"churn":455,"fixes":1,"authors":[{"name":"David Lord","commits":11,"lines":451},{"name":"pgjones","commits":1,"lines":4}],"mainAuthor":"David Lord","ownership":0.991,"lastChange":1781114601000,"firstChange":1657723372000,"monthly":[0,0,0,0,0,0,0,1,0,0,0,0],"components":{"hotspot":0.76,"fixes":0.813,"diffusion":0.009,"churnRank":0.542,"complexityRank":0.729},"risk":66,"weather":"rain","reasons":["1 bug-fix commit touched it"]},{"path":"src/flask/templating.py","language":"Python","loc":162,"complexity":233,"meanIndent":1.44,"maxIndent":5,"imports":["src/flask/ctx.py","src/flask/globals.py","src/flask/helpers.py","src/flask/signals.py","src/flask/sansio/app.py","src/flask/sansio/scaffold.py","src/flask/debughelpers.py","src/flask/typing.py"],"revisions":60,"churn":900,"fixes":4,"authors":[{"name":"Armin Ronacher","commits":22,"lines":412},{"name":"David Lord","commits":14,"lines":240},{"name":"pgjones","commits":5,"lines":124},{"name":"Alexander Pantyukhin","commits":4,"lines":44},{"name":"David Baumgold","commits":1,"lines":26},{"name":"Yourun-Proger","commits":1,"lines":12},{"name":"Daniel Neuhäuser","commits":2,"lines":8},{"name":"Dmitry Shevchenko","commits":1,"lines":8},{"name":"Thomas Waldmann","commits":1,"lines":5},{"name":"Ralph Bean","commits":1,"lines":4},{"name":"Stefane Fermigier","commits":1,"lines":3},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Jon S. Stumpf","commits":1,"lines":2},{"name":"Alan Hamlett","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Petr Zemek","commits":1,"lines":2},{"name":"Ali Afshar","commits":1,"lines":2},{"name":"florentx","commits":1,"lines":2}],"mainAuthor":"Armin Ronacher","ownership":0.458,"lastChange":1771470174000,"firstChange":1278244198000,"monthly":[0,0,0,1,0,0,0,0,0,0,0,0],"components":{"hotspot":0.759,"fixes":0.521,"diffusion":0.542,"churnRank":0.75,"complexityRank":0.708},"risk":65,"weather":"rain","reasons":["4 bug-fix commits touched it","18 people edit it and no one owns more than 46%"]},{"path":"src/flask/blueprints.py","language":"Python","loc":94,"complexity":177,"meanIndent":1.88,"maxIndent":3,"imports":["src/flask/cli.py","src/flask/globals.py","src/flask/helpers.py","src/flask/sansio/blueprints.py","src/flask/sansio/scaffold.py","src/flask/wrappers.py","src/flask/typing.py"],"revisions":5,"churn":176,"fixes":1,"authors":[{"name":"pgjones","commits":2,"lines":129},{"name":"David Lord","commits":2,"lines":45},{"name":"bre-17387639","commits":1,"lines":2}],"mainAuthor":"pgjones","ownership":0.733,"lastChange":1729806394000,"firstChange":1692466514000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.591,"fixes":0.833,"diffusion":0.267,"churnRank":0.396,"complexityRank":0.646},"risk":62,"weather":"rain","reasons":["1 bug-fix commit touched it"]},{"path":"src/flask/json/__init__.py","language":"Python","loc":122,"complexity":149,"meanIndent":1.22,"maxIndent":2,"imports":["src/flask/globals.py","src/flask/json/provider.py","src/flask/wrappers.py","src/flask/typing.py"],"revisions":76,"churn":2074,"fixes":7,"authors":[{"name":"David Lord","commits":26,"lines":1377},{"name":"Armin Ronacher","commits":12,"lines":311},{"name":"David Baumgold","commits":1,"lines":106},{"name":"pgjones","commits":1,"lines":57},{"name":"Jeff Widman","commits":2,"lines":54},{"name":"RamiC","commits":2,"lines":21},{"name":"Eruvanos","commits":1,"lines":20},{"name":"Marc Abramowitz","commits":1,"lines":13},{"name":"olliemath","commits":1,"lines":12},{"name":"Grey Li","commits":2,"lines":11},{"name":"default-303","commits":1,"lines":9},{"name":"asilversempirical","commits":1,"lines":9},{"name":"Gilman Callsen","commits":1,"lines":9},{"name":"Daniel Neuhäuser","commits":3,"lines":8},{"name":"Thomas Waldmann","commits":2,"lines":6},{"name":"Rafael Zimmer","commits":1,"lines":6},{"name":"Ben Jones","commits":1,"lines":6},{"name":"Archie Roller","commits":1,"lines":5},{"name":"defuz","commits":2,"lines":4},{"name":"Eugene M. Kim","commits":1,"lines":4},{"name":"Nick Ficano","commits":1,"lines":4},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"huimingz","commits":1,"lines":2},{"name":"Hsiaoming Yang","commits":1,"lines":2},{"name":"ThiefMaster","commits":1,"lines":2},{"name":"Steven Loria","commits":1,"lines":2},{"name":"Markus Unterwaditzer","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"raimu","commits":1,"lines":2},{"name":"max demian","commits":1,"lines":2},{"name":"Tomasz Kalkosiński","commits":1,"lines":2},{"name":"Ties Jan Hefting","commits":1,"lines":1},{"name":"wangbing","commits":1,"lines":1}],"mainAuthor":"David Lord","ownership":0.664,"lastChange":1758325433000,"firstChange":1349645508000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.604,"fixes":0.688,"diffusion":0.336,"churnRank":0.792,"complexityRank":0.625},"risk":59,"weather":"cloudy","reasons":["7 bug-fix commits touched it"]},{"path":"docs/conf.py","language":"Python","loc":80,"complexity":58,"meanIndent":0.72,"maxIndent":2,"imports":[],"revisions":78,"churn":2023,"fixes":8,"authors":[{"name":"David Lord","commits":37,"lines":1578},{"name":"Armin Ronacher","commits":23,"lines":369},{"name":"Markus Unterwaditzer","commits":1,"lines":21},{"name":"Kenneth Reitz","commits":3,"lines":17},{"name":"Grey Li","commits":4,"lines":9},{"name":"garenchan","commits":2,"lines":8},{"name":"Ondřej Nový","commits":1,"lines":7},{"name":"Static","commits":1,"lines":2},{"name":"Jeff Widman","commits":1,"lines":2},{"name":"Adam Johnson","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"Joe Friedl","commits":1,"lines":2},{"name":"skeuomorf","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.78,"lastChange":1749761209000,"firstChange":1270562534000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.616,"fixes":0.625,"diffusion":0.22,"churnRank":0.813,"complexityRank":0.552},"risk":56,"weather":"cloudy","reasons":["Changes a lot: 78 commits (top 19% of 49 files)","8 bug-fix commits touched it"]},{"path":"src/flask/json/tag.py","language":"Python","loc":221,"complexity":316,"meanIndent":1.43,"maxIndent":4,"imports":["src/flask/json/__init__.py","src/flask/typing.py"],"revisions":20,"churn":711,"fixes":3,"authors":[{"name":"David Lord","commits":16,"lines":591},{"name":"pgjones","commits":1,"lines":78},{"name":"David Baumgold","commits":1,"lines":32},{"name":"Nick Pope","commits":2,"lines":10}],"mainAuthor":"David Lord","ownership":0.831,"lastChange":1712510680000,"firstChange":1496382443000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.629,"fixes":0.583,"diffusion":0.169,"churnRank":0.563,"complexityRank":0.792},"risk":55,"weather":"cloudy","reasons":["3 bug-fix commits touched it"]},{"path":"src/flask/typing.py","language":"Python","loc":63,"complexity":31,"meanIndent":0.49,"maxIndent":1,"imports":[],"revisions":26,"churn":283,"fixes":3,"authors":[{"name":"David Lord","commits":10,"lines":144},{"name":"pgjones","commits":6,"lines":89},{"name":"Pascal Corpet","commits":2,"lines":13},{"name":"Justin Bull","commits":1,"lines":9},{"name":"Bojan Delić","commits":1,"lines":9},{"name":"default-303","commits":1,"lines":6},{"name":"CoolCat467","commits":1,"lines":3},{"name":"Matthijs van der Vleuten","commits":1,"lines":3},{"name":"Marat Sharafutdinov","commits":1,"lines":3},{"name":"Grey Li","commits":1,"lines":2},{"name":"Stanislav Bushuev","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.509,"lastChange":1747150314000,"firstChange":1619454593000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.478,"fixes":0.667,"diffusion":0.491,"churnRank":0.583,"complexityRank":0.354},"risk":54,"weather":"cloudy","reasons":["3 bug-fix commits touched it"]},{"path":"src/flask/globals.py","language":"Python","loc":56,"complexity":40,"meanIndent":0.71,"maxIndent":3,"imports":["src/flask/app.py","src/flask/ctx.py","src/flask/sessions.py","src/flask/wrappers.py","src/flask/typing.py"],"revisions":29,"churn":491,"fixes":4,"authors":[{"name":"David Lord","commits":13,"lines":352},{"name":"Armin Ronacher","commits":8,"lines":83},{"name":"pgjones","commits":2,"lines":24},{"name":"David Baumgold","commits":1,"lines":14},{"name":"Justin Quick","commits":1,"lines":8},{"name":"Philipp Rohde","commits":1,"lines":4},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.717,"lastChange":1758325433000,"firstChange":1278097832000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.484,"fixes":0.646,"diffusion":0.283,"churnRank":0.646,"complexityRank":0.417},"risk":50,"weather":"cloudy","reasons":["4 bug-fix commits touched it"]},{"path":"examples/tutorial/flaskr/blog.py","language":"Python","loc":100,"complexity":143,"meanIndent":1.43,"maxIndent":4,"imports":["src/flask/__init__.py","examples/tutorial/flaskr/auth.py","examples/tutorial/flaskr/db.py"],"revisions":7,"churn":215,"fixes":1,"authors":[{"name":"David Lord","commits":6,"lines":139},{"name":"David Baumgold","commits":1,"lines":76}],"mainAuthor":"David Lord","ownership":0.647,"lastChange":1700079277000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.476,"fixes":0.604,"diffusion":0.353,"churnRank":0.469,"complexityRank":0.604},"risk":50,"weather":"cloudy","reasons":["1 bug-fix commit touched it"]},{"path":"src/flask/logging.py","language":"Python","loc":53,"complexity":49,"meanIndent":0.92,"maxIndent":3,"imports":["src/flask/globals.py","src/flask/sansio/app.py","src/flask/typing.py"],"revisions":27,"churn":387,"fixes":2,"authors":[{"name":"David Lord","commits":11,"lines":221},{"name":"Armin Ronacher","commits":7,"lines":122},{"name":"pgjones","commits":2,"lines":18},{"name":"David Baumgold","commits":1,"lines":10},{"name":"ning.xie","commits":1,"lines":6},{"name":"Stanislav Bushuev","commits":1,"lines":2},{"name":"Chris Zimmerman","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"florentx","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.571,"lastChange":1705428673000,"firstChange":1278319064000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.458,"fixes":0.542,"diffusion":0.429,"churnRank":0.604,"complexityRank":0.479},"risk":48,"weather":"cloudy","reasons":["2 bug-fix commits touched it"]},{"path":"src/flask/debughelpers.py","language":"Python","loc":146,"complexity":284,"meanIndent":1.95,"maxIndent":5,"imports":["src/flask/blueprints.py","src/flask/globals.py","src/flask/sansio/app.py","src/flask/sansio/scaffold.py","src/flask/wrappers.py","src/flask/typing.py"],"revisions":37,"churn":553,"fixes":0,"authors":[{"name":"David Lord","commits":15,"lines":216},{"name":"Armin Ronacher","commits":11,"lines":189},{"name":"David Baumgold","commits":1,"lines":117},{"name":"pgjones","commits":2,"lines":13},{"name":"Daniel Neuhäuser","commits":2,"lines":6},{"name":"Thomas Waldmann","commits":2,"lines":4},{"name":"Grey Li","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Mieszko","commits":1,"lines":2},{"name":"Guriec Corbel","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.391,"lastChange":1758325433000,"firstChange":1312555422000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.673,"fixes":0,"diffusion":0.609,"churnRank":0.688,"complexityRank":0.75},"risk":46,"weather":"cloudy","reasons":["10 people edit it and no one owns more than 39%"]},{"path":"examples/tutorial/flaskr/auth.py","language":"Python","loc":86,"complexity":136,"meanIndent":1.58,"maxIndent":5,"imports":["src/flask/__init__.py","examples/tutorial/flaskr/db.py"],"revisions":8,"churn":240,"fixes":0,"authors":[{"name":"David Lord","commits":6,"lines":137},{"name":"David Baumgold","commits":1,"lines":77},{"name":"Angeline","commits":1,"lines":26}],"mainAuthor":"David Lord","ownership":0.571,"lastChange":1700079277000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.481,"fixes":0,"diffusion":0.429,"churnRank":0.5,"complexityRank":0.583},"risk":33,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/celery/src/task_app/__init__.py","language":"Python","loc":31,"complexity":40,"meanIndent":1.29,"maxIndent":4,"imports":["src/flask/__init__.py"],"revisions":2,"churn":49,"fixes":0,"authors":[{"name":"David Lord","commits":2,"lines":49}],"mainAuthor":"David Lord","ownership":1,"lastChange":1785432354000,"firstChange":1676049413000,"monthly":[0,0,0,0,0,0,0,0,1,0,0,0],"components":{"hotspot":0.551,"fixes":0,"diffusion":0,"churnRank":0.26,"complexityRank":0.417},"risk":30,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"src/flask/__init__.py","language":"Python","loc":39,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":["src/flask/app.py","src/flask/blueprints.py","src/flask/config.py","src/flask/ctx.py","src/flask/globals.py","src/flask/helpers.py","src/flask/json/__init__.py","src/flask/signals.py","src/flask/templating.py","src/flask/wrappers.py"],"revisions":152,"churn":866,"fixes":7,"authors":[{"name":"David Lord","commits":78,"lines":522},{"name":"Armin Ronacher","commits":47,"lines":136},{"name":"Justin Quick","commits":2,"lines":105},{"name":"David Baumgold","commits":1,"lines":51},{"name":"Markus Unterwaditzer","commits":9,"lines":18},{"name":"pgjones","commits":2,"lines":6},{"name":"Gabriel Saldanha","commits":1,"lines":4},{"name":"Lucas Werkmeister","commits":1,"lines":2},{"name":"Isaac Woodruff","commits":1,"lines":2},{"name":"dzcode","commits":1,"lines":2},{"name":"Tim Hoagland","commits":1,"lines":2},{"name":"brettlangdon","commits":1,"lines":2},{"name":"Clenimar Filemon","commits":1,"lines":2},{"name":"Alexander Pantyukhin","commits":1,"lines":2},{"name":"ThiefMaster","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"Paulo Poiati","commits":1,"lines":2},{"name":"Simon Sapin","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.603,"lastChange":1743287014000,"firstChange":1278094858000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0.75,"diffusion":0.397,"churnRank":0.938,"complexityRank":0},"risk":28,"weather":"fair","reasons":["Changes a lot: 152 commits (top 6% of 49 files)","7 bug-fix commits touched it"]},{"path":"examples/tutorial/flaskr/__init__.py","language":"Python","loc":25,"complexity":27,"meanIndent":1.08,"maxIndent":2,"imports":["src/flask/__init__.py"],"revisions":5,"churn":77,"fixes":0,"authors":[{"name":"David Lord","commits":3,"lines":58},{"name":"David Baumgold","commits":1,"lines":14},{"name":"Markus Heidelberg","commits":1,"lines":5}],"mainAuthor":"David Lord","ownership":0.753,"lastChange":1769501917000,"firstChange":1523260405000,"monthly":[0,0,1,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.442,"fixes":0,"diffusion":0.247,"churnRank":0.396,"complexityRank":0.313},"risk":28,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"src/flask/signals.py","language":"Python","loc":13,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":28,"churn":247,"fixes":1,"authors":[{"name":"David Lord","commits":8,"lines":98},{"name":"Armin Ronacher","commits":8,"lines":60},{"name":"David Baumgold","commits":2,"lines":57},{"name":"pgjones","commits":1,"lines":12},{"name":"Alexander Pantyukhin","commits":2,"lines":5},{"name":"Petr Zemek","commits":2,"lines":4},{"name":"max demian","commits":1,"lines":4},{"name":"Clenimar Filemon","commits":1,"lines":2},{"name":"Parkayun","commits":1,"lines":2},{"name":"Daniel Neuhäuser","commits":1,"lines":2},{"name":"Paulo Poiati","commits":1,"lines":1}],"mainAuthor":"David Lord","ownership":0.397,"lastChange":1692223249000,"firstChange":1279370368000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0.563,"diffusion":0.603,"churnRank":0.625,"complexityRank":0},"risk":26,"weather":"fair","reasons":["1 bug-fix commit touched it","11 people edit it and no one owns more than 40%"]},{"path":"examples/tutorial/flaskr/db.py","language":"Python","loc":40,"complexity":35,"meanIndent":0.88,"maxIndent":3,"imports":["src/flask/__init__.py"],"revisions":5,"churn":78,"fixes":0,"authors":[{"name":"David Lord","commits":4,"lines":63},{"name":"David Baumgold","commits":1,"lines":15}],"mainAuthor":"David Lord","ownership":0.808,"lastChange":1730506732000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.424,"fixes":0,"diffusion":0.192,"churnRank":0.396,"complexityRank":0.375},"risk":26,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/celery/src/task_app/templates/index.html","language":"HTML","loc":95,"complexity":214,"meanIndent":2.25,"maxIndent":9,"imports":[],"revisions":1,"churn":108,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":108}],"mainAuthor":"David Lord","ownership":1,"lastChange":1676049413000,"firstChange":1676049413000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.449,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.667},"risk":25,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"src/flask/__main__.py","language":"Python","loc":2,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":["src/flask/cli.py"],"revisions":10,"churn":45,"fixes":1,"authors":[{"name":"David Lord","commits":5,"lines":21},{"name":"Armin Ronacher","commits":2,"lines":17},{"name":"David Baumgold","commits":1,"lines":3},{"name":"Parkayun","commits":1,"lines":2},{"name":"Miguel Grinberg","commits":1,"lines":2}],"mainAuthor":"David Lord","ownership":0.467,"lastChange":1611948576000,"firstChange":1398095524000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0.5,"diffusion":0.533,"churnRank":0.521,"complexityRank":0},"risk":23,"weather":"fair","reasons":["1 bug-fix commit touched it","5 people edit it and no one owns more than 47%"]},{"path":"examples/javascript/js_example/templates/base.html","language":"HTML","loc":32,"complexity":20,"meanIndent":0.63,"maxIndent":2,"imports":[],"revisions":5,"churn":53,"fixes":0,"authors":[{"name":"David Lord","commits":3,"lines":43},{"name":"Hsiaoming Yang","commits":2,"lines":10}],"mainAuthor":"David Lord","ownership":0.811,"lastChange":1654698629000,"firstChange":1523556362000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.27,"fixes":0,"diffusion":0.189,"churnRank":0.396,"complexityRank":0.292},"risk":18,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/javascript/js_example/templates/fetch.html","language":"HTML","loc":28,"complexity":55,"meanIndent":1.96,"maxIndent":4,"imports":[],"revisions":3,"churn":47,"fixes":0,"authors":[{"name":"David Lord","commits":3,"lines":47}],"mainAuthor":"David Lord","ownership":1,"lastChange":1654698629000,"firstChange":1523556362000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.331,"fixes":0,"diffusion":0,"churnRank":0.313,"complexityRank":0.5},"risk":18,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/javascript/js_example/views.py","language":"Python","loc":13,"complexity":4,"meanIndent":0.31,"maxIndent":1,"imports":["src/flask/__init__.py","examples/javascript/js_example/__init__.py"],"revisions":7,"churn":42,"fixes":0,"authors":[{"name":"David Lord","commits":6,"lines":30},{"name":"David Baumgold","commits":1,"lines":12}],"mainAuthor":"David Lord","ownership":0.714,"lastChange":1700079277000,"firstChange":1523556362000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.228,"fixes":0,"diffusion":0.286,"churnRank":0.469,"complexityRank":0.125},"risk":17,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/javascript/js_example/templates/xhr.html","language":"HTML","loc":25,"complexity":42,"meanIndent":1.68,"maxIndent":3,"imports":[],"revisions":3,"churn":37,"fixes":0,"authors":[{"name":"David Lord","commits":3,"lines":37}],"mainAuthor":"David Lord","ownership":1,"lastChange":1654698629000,"firstChange":1523556362000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.317,"fixes":0,"diffusion":0,"churnRank":0.313,"complexityRank":0.458},"risk":17,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/celery/src/task_app/views.py","language":"Python","loc":28,"complexity":18,"meanIndent":0.64,"maxIndent":2,"imports":["src/flask/__init__.py","examples/celery/src/task_app/__init__.py"],"revisions":1,"churn":38,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":38}],"mainAuthor":"David Lord","ownership":1,"lastChange":1676049413000,"firstChange":1676049413000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.28,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.26},"risk":15,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/javascript/js_example/templates/jquery.html","language":"HTML","loc":23,"complexity":40,"meanIndent":1.74,"maxIndent":4,"imports":[],"revisions":2,"churn":31,"fixes":0,"authors":[{"name":"David Lord","commits":2,"lines":31}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523560634000,"firstChange":1523556362000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.264,"fixes":0,"diffusion":0,"churnRank":0.26,"complexityRank":0.417},"risk":14,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/celery/src/task_app/tasks.py","language":"Python","loc":15,"complexity":8,"meanIndent":0.53,"maxIndent":2,"imports":[],"revisions":1,"churn":23,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":23}],"mainAuthor":"David Lord","ownership":1,"lastChange":1676049413000,"firstChange":1676049413000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.21,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.146},"risk":12,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/static/style.css","language":"CSS","loc":109,"complexity":57,"meanIndent":0.52,"maxIndent":1,"imports":[],"revisions":1,"churn":134,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":134}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.195,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.521},"risk":11,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/templates/blog/index.html","language":"HTML","loc":26,"complexity":58,"meanIndent":2.23,"maxIndent":5,"imports":[],"revisions":1,"churn":28,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":28}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.201,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.552},"risk":11,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/templates/base.html","language":"HTML","loc":24,"complexity":30,"meanIndent":1.25,"maxIndent":3,"imports":[],"revisions":1,"churn":24,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":24}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.156,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.333},"risk":9,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/templates/blog/update.html","language":"HTML","loc":17,"complexity":18,"meanIndent":1.06,"maxIndent":2,"imports":[],"revisions":1,"churn":19,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":19}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.138,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.26},"risk":8,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/templates/auth/login.html","language":"HTML","loc":13,"complexity":13,"meanIndent":1,"maxIndent":2,"imports":[],"revisions":1,"churn":15,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":15}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.123,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.208},"risk":7,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/templates/auth/register.html","language":"HTML","loc":13,"complexity":13,"meanIndent":1,"maxIndent":2,"imports":[],"revisions":1,"churn":15,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":15}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.123,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.208},"risk":7,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/templates/blog/create.html","language":"HTML","loc":13,"complexity":13,"meanIndent":1,"maxIndent":2,"imports":[],"revisions":1,"churn":15,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":15}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.123,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.208},"risk":7,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":".devcontainer/on-create-command.sh","language":"Shell","loc":6,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":3,"churn":15,"fixes":0,"authors":[{"name":"emisargent","commits":1,"lines":9},{"name":"David Lord","commits":2,"lines":6}],"mainAuthor":"emisargent","ownership":0.6,"lastChange":1712510680000,"firstChange":1681405429000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0.4,"churnRank":0.313,"complexityRank":0},"risk":6,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/tutorial/flaskr/schema.sql","language":"SQL","loc":15,"complexity":9,"meanIndent":0.6,"maxIndent":1,"imports":[],"revisions":1,"churn":20,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":20}],"mainAuthor":"David Lord","ownership":1,"lastChange":1523260405000,"firstChange":1523260405000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.11,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0.167},"risk":6,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/javascript/js_example/__init__.py","language":"Python","loc":3,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":["src/flask/__init__.py"],"revisions":5,"churn":13,"fixes":0,"authors":[{"name":"David Lord","commits":5,"lines":13}],"mainAuthor":"David Lord","ownership":1,"lastChange":1785432354000,"firstChange":1523556362000,"monthly":[0,0,0,0,0,0,0,0,1,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0,"churnRank":0.396,"complexityRank":0},"risk":0,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/celery/make_celery.py","language":"Python","loc":3,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":["examples/celery/src/task_app/__init__.py"],"revisions":1,"churn":4,"fixes":0,"authors":[{"name":"David Lord","commits":1,"lines":4}],"mainAuthor":"David Lord","ownership":1,"lastChange":1676049413000,"firstChange":1676049413000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0,"churnRank":0.115,"complexityRank":0},"risk":0,"weather":"sunny","reasons":["Stable: little change, little complexity"]}],"coupling":[{"a":"src/flask/sansio/blueprints.py","b":"src/flask/sansio/scaffold.py","shared":28,"degree":0.333,"hidden":false,"sameDir":true,"strength":9.32},{"a":"src/flask/globals.py","b":"src/flask/testing.py","shared":18,"degree":0.313,"hidden":true,"sameDir":true,"strength":8.45},{"a":"src/flask/debughelpers.py","b":"src/flask/json/tag.py","shared":11,"degree":0.386,"hidden":true,"sameDir":false,"strength":8.28},{"a":"src/flask/logging.py","b":"src/flask/templating.py","shared":15,"degree":0.345,"hidden":true,"sameDir":true,"strength":7.76},{"a":"src/flask/json/tag.py","b":"src/flask/views.py","shared":11,"degree":0.333,"hidden":true,"sameDir":false,"strength":7.14},{"a":"src/flask/debughelpers.py","b":"src/flask/logging.py","shared":12,"degree":0.375,"hidden":true,"sameDir":true,"strength":6.75},{"a":"src/flask/json/tag.py","b":"src/flask/logging.py","shared":9,"degree":0.383,"hidden":true,"sameDir":false,"strength":6.72},{"a":"src/flask/globals.py","b":"src/flask/signals.py","shared":11,"degree":0.386,"hidden":true,"sameDir":true,"strength":6.37},{"a":"src/flask/debughelpers.py","b":"src/flask/views.py","shared":13,"degree":0.313,"hidden":true,"sameDir":true,"strength":6.1},{"a":"src/flask/logging.py","b":"src/flask/signals.py","shared":10,"degree":0.364,"hidden":true,"sameDir":true,"strength":5.46},{"a":"src/flask/globals.py","b":"src/flask/logging.py","shared":12,"degree":0.429,"hidden":false,"sameDir":true,"strength":5.15},{"a":"src/flask/globals.py","b":"src/flask/json/tag.py","shared":8,"degree":0.327,"hidden":true,"sameDir":false,"strength":5.1},{"a":"src/flask/globals.py","b":"src/flask/templating.py","shared":15,"degree":0.337,"hidden":false,"sameDir":true,"strength":5.06},{"a":"src/flask/logging.py","b":"src/flask/views.py","shared":11,"degree":0.301,"hidden":true,"sameDir":true,"strength":4.97},{"a":"src/flask/debughelpers.py","b":"src/flask/templating.py","shared":15,"degree":0.309,"hidden":false,"sameDir":true,"strength":4.63},{"a":"src/flask/debughelpers.py","b":"src/flask/signals.py","shared":10,"degree":0.308,"hidden":true,"sameDir":true,"strength":4.62},{"a":"src/flask/debughelpers.py","b":"src/flask/globals.py","shared":11,"degree":0.333,"hidden":false,"sameDir":true,"strength":3.66},{"a":"src/flask/__main__.py","b":"src/flask/json/tag.py","shared":5,"degree":0.333,"hidden":true,"sameDir":false,"strength":3.25},{"a":"src/flask/__main__.py","b":"src/flask/logging.py","shared":6,"degree":0.324,"hidden":true,"sameDir":true,"strength":2.92},{"a":"src/flask/__main__.py","b":"src/flask/signals.py","shared":6,"degree":0.316,"hidden":true,"sameDir":true,"strength":2.84},{"a":"examples/javascript/js_example/views.py","b":"examples/tutorial/flaskr/auth.py","shared":6,"degree":0.8,"hidden":true,"sameDir":false,"strength":2.81},{"a":"src/flask/__main__.py","b":"src/flask/globals.py","shared":6,"degree":0.308,"hidden":true,"sameDir":true,"strength":2.77},{"a":"examples/javascript/js_example/views.py","b":"examples/tutorial/flaskr/blog.py","shared":5,"degree":0.714,"hidden":true,"sameDir":false,"strength":2.09},{"a":"examples/tutorial/flaskr/auth.py","b":"examples/tutorial/flaskr/blog.py","shared":6,"degree":0.8,"hidden":false,"sameDir":true,"strength":1.44},{"a":"examples/tutorial/flaskr/__init__.py","b":"examples/tutorial/flaskr/blog.py","shared":4,"degree":0.667,"hidden":true,"sameDir":true,"strength":1.2},{"a":"examples/tutorial/flaskr/__init__.py","b":"examples/tutorial/flaskr/auth.py","shared":4,"degree":0.615,"hidden":true,"sameDir":true,"strength":1.11}],"knowledge":{"busFactor":3,"folders":[{"folder":"src/","files":24,"loc":6975,"busFactor":2,"topAuthors":[{"name":"David Lord","gone":false},{"name":"Armin Ronacher","gone":true},{"name":"pgjones","gone":true}]},{"folder":"examples/","files":23,"loc":777,"busFactor":1,"topAuthors":[{"name":"David Lord","gone":false},{"name":"David Baumgold","gone":true},{"name":"Angeline","gone":true}]},{"folder":"docs/","files":1,"loc":80,"busFactor":1,"topAuthors":[{"name":"David Lord","gone":false},{"name":"Armin Ronacher","gone":true},{"name":"Markus Unterwaditzer","gone":true}]},{"folder":".devcontainer/","files":1,"loc":6,"busFactor":1,"topAuthors":[{"name":"emisargent","gone":true},{"name":"David Lord","gone":false}]}],"islands":[{"path":"src/flask/json/tag.py","loc":221,"owner":"David Lord","share":0.831,"ownerGone":false,"risk":55},{"path":"src/flask/json/provider.py","loc":163,"owner":"David Lord","share":0.991,"ownerGone":false,"risk":66},{"path":"examples/tutorial/flaskr/db.py","loc":40,"owner":"David Lord","share":0.808,"ownerGone":false,"risk":26}],"people":[{"name":"Armin Ronacher","commits":977,"lastSeen":1594216423000,"active":false},{"name":"David Lord","commits":827,"lastSeen":1793372609000,"active":true},{"name":"Markus Unterwaditzer","commits":133,"lastSeen":1541621050000,"active":false},{"name":"Ron DuPlain","commits":88,"lastSeen":1341430035000,"active":false},{"name":"Grey Li","commits":62,"lastSeen":1727139241000,"active":false},{"name":"Daniel Neuhäuser","commits":59,"lastSeen":1433558681000,"active":false},{"name":"pgjones","commits":50,"lastSeen":1717787058000,"active":false},{"name":"Keyan Pishdadian","commits":32,"lastSeen":1459804750000,"active":false},{"name":"defuz","commits":26,"lastSeen":1415176960000,"active":false},{"name":"ThiefMaster","commits":22,"lastSeen":1625601931000,"active":false},{"name":"Thomas Waldmann","commits":21,"lastSeen":1369922548000,"active":false},{"name":"Kenneth Reitz","commits":19,"lastSeen":1495906876000,"active":false},{"name":"lord63","commits":18,"lastSeen":1459544711000,"active":false},{"name":"Simon Sapin","commits":17,"lastSeen":1342099913000,"active":false},{"name":"florentx","commits":16,"lastSeen":1334247292000,"active":false}]},"timeline":{"weeks":52,"commits":[0,0,3,0,1,0,0,0,0,1,0,0,11,3,2,6,0,1,2,0,1,0,4,0,0,0,3,1,1,0,1,1,0,0,0,0,0,0,3,0,7,1,0,0,1,0,0,0,4,0,0,3],"fixes":[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,3,0,0,0]},"skill":{"skipped":false,"cutoff":1761836720000,"horizonDays":365,"fixCommits":9,"files":49,"filesWithFutureFixes":3,"baseRate":0.061224489795918366,"topK":5,"hits":2,"precision":0.4,"lift":6.533333333333334,"top20Capture":1,"auc":0.967391304347826,"aucSizeOnly":0.9420289855072463,"topFiles":[{"path":"src/flask/sansio/app.py","risk":91,"futureFixes":2},{"path":"src/flask/helpers.py","risk":89,"futureFixes":0},{"path":"src/flask/cli.py","risk":87,"futureFixes":0},{"path":"src/flask/app.py","risk":87,"futureFixes":3},{"path":"src/flask/sessions.py","risk":85,"futureFixes":0}]},"model":{"halfLifeDays":180,"includeTests":false},"elapsedMs":1244}
+    </script>
+    <script>
+      /* Repo Forecast report: renders the embedded JSON. No dependencies. */
+(function () {
+  'use strict';
+  const D = JSON.parse(document.getElementById('forecast-data').textContent);
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = new Intl.NumberFormat('en-US');
+  const n = (x) => fmt.format(Math.round(x));
+  const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
+  const date = (ts) => (ts ? new Date(ts).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
+  const ago = (ts) => {
+    if (!ts) return 'never';
+    const days = Math.round((D.repo.asOf - ts) / 86400000);
+    if (days < 1) return 'same day';
+    if (days < 60) return `${days}d before`;
+    if (days < 730) return `${Math.round(days / 30)}mo before`;
+    return `${(days / 365).toFixed(1)}y before`;
+  };
+  const base = (p) => p.slice(p.lastIndexOf('/') + 1);
+  const WEATHER = {
+    storm: { icon: '⛈️', label: 'Thunderstorm' },
+    rain: { icon: '🌧️', label: 'Rain' },
+    cloudy: { icon: '⛅', label: 'Cloudy' },
+    fair: { icon: '🌤️', label: 'Fair' },
+    sunny: { icon: '☀️', label: 'Sunny' },
+  };
+  const files = D.files;
+  const byPath = new Map(files.map((f) => [f.path, f]));
+
+  // ---------- colour ----------
+  // One-hue sequential ramp (light -> dark); darker = stormier.
+  const RAMP_LIGHT = ['#e4effc', '#b6d5f8', '#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96', '#0e3d7e'];
+  // Dark mode: low values recede into the surface, high values get brighter.
+  const RAMP_DARK = ['#1e2733', '#123a6e', '#0f4a96', '#1b64be', '#2370cd', '#338ced', '#6aabf1', '#9dc8f7'];
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark';
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  function ramp(t) {
+    const r = isDark() ? RAMP_DARK : RAMP_LIGHT;
+    t = Math.max(0, Math.min(1, t)) * (r.length - 1);
+    const i = Math.min(r.length - 2, Math.floor(t));
+    const a = hex(r[i]);
+    const b = hex(r[i + 1]);
+    const f = t - i;
+    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
+  }
+  function inkOn(rgb) {
+    const [r, g, b] = rgb.match(/\d+/g).map(Number);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? '#191919' : '#ffffff';
+  }
+  const MODES = {
+    risk: { label: 'Storm risk', value: (f) => f.risk / 100, lo: 'calm', hi: 'storm' },
+    churn: { label: 'Change rate', value: (f) => f.components.churnRank, lo: 'rarely', hi: 'constantly' },
+    complexity: { label: 'Complexity', value: (f) => f.components.complexityRank, lo: 'simple', hi: 'complex' },
+    ownership: {
+      label: 'Single owner',
+      value: (f) => (f.authors.length > 0 ? f.ownership : 0),
+      lo: 'shared',
+      hi: 'one person',
+    },
+  };
+  let mode = 'risk';
+
+  // ---------- tooltip ----------
+  const tip = $('#tooltip');
+  function showTip(html, ev) {
+    tip.innerHTML = html;
+    tip.classList.add('on');
+    moveTip(ev);
+  }
+  function moveTip(ev) {
+    const pad = 14;
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    let x = ev.clientX + pad;
+    let y = ev.clientY + pad;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+    if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
+  }
+  const hideTip = () => tip.classList.remove('on');
+  const fileTip = (f) => `
+    <div class="t">${esc(f.path)}</div>
+    <div style="margin:4px 0 6px">${WEATHER[f.weather].icon} ${WEATHER[f.weather].label} · risk <b>${f.risk}</b></div>
+    <div class="row"><span>Commits</span><b>${n(f.revisions)}</b></div>
+    <div class="row"><span>Bug-fix commits</span><b>${n(f.fixes)}</b></div>
+    <div class="row"><span>Lines of code</span><b>${n(f.loc)}</b></div>
+    <div class="row"><span>Authors</span><b>${n(f.authors.length)}</b></div>
+    <div class="row"><span>Last change</span><b>${ago(f.lastChange)}</b></div>`;
+
+  // ---------- hero ----------
+  function renderHero() {
+    const c = D.totals.climate;
+    $('#repo-name').textContent = `· ${D.repo.name}`;
+    $('#climate-icon').textContent = c.weather.icon;
+    $('#climate-title').textContent = `${c.weather.label} in ${D.repo.name}`;
+    $('#climate-sub').textContent =
+      `${pct(c.fixRatio)} of the last ${n(c.commits)} commits (${n(c.days)} days) were bug fixes · as of ${date(D.repo.asOf)}`;
+    const wc = D.totals.weatherCounts;
+    const top = files[0];
+    const parts = [];
+    if (top) {
+      parts.push(
+        `<b>${wc.storm}</b> storm cell${wc.storm === 1 ? '' : 's'} and <b>${wc.rain}</b> rain area${wc.rain === 1 ? '' : 's'} today.`,
+      );
+      parts.push(`Strongest over <code>${esc(top.path)}</code> (risk ${top.risk}).`);
+    }
+    if (D.skill && !D.skill.skipped && D.skill.lift)
+      parts.push(
+        `Back-tested: our top ${D.skill.topK} files were <b>${D.skill.lift.toFixed(1)}×</b> more likely to need a fix.`,
+      );
+    $('#headline').innerHTML = parts.join(' ');
+    const k = D.knowledge;
+    const stats = [
+      [n(D.totals.files), 'source files'],
+      [n(D.totals.loc), 'lines of code'],
+      [n(D.totals.commits), 'commits analysed'],
+      [n(D.totals.authors), 'contributors'],
+      [n(D.totals.fixCommits), 'bug-fix commits'],
+      [k.busFactor, `bus factor ${k.busFactor <= 1 ? '⚠️' : ''}`],
+    ];
+    $('#stats').innerHTML = stats
+      .map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`)
+      .join('');
+  }
+
+  // ---------- treemap ----------
+  function buildTree() {
+    const root = { name: '', path: '', children: new Map(), files: [], value: 0 };
+    for (const f of files) {
+      const parts = f.path.split('/');
+      let node = root;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!node.children.has(parts[i])) {
+          node.children.set(parts[i], {
+            name: parts[i],
+            path: parts.slice(0, i + 1).join('/'),
+            children: new Map(),
+            files: [],
+            value: 0,
+            parent: node,
+          });
+        }
+        node = node.children.get(parts[i]);
+      }
+      node.files.push(f);
+    }
+    (function sum(node) {
+      node.value = node.files.reduce((s, f) => s + Math.max(1, f.loc), 0);
+      for (const c of node.children.values()) node.value += sum(c);
+      return node.value;
+    })(root);
+    return root;
+  }
+  const tree = buildTree();
+  let zoom = tree;
+
+  // Squarified treemap (Bruls, Huizing & van Wijk).
+  function squarify(items, x, y, w, h) {
+    const out = [];
+    const total = items.reduce((s, it) => s + it.value, 0);
+    if (!total || w <= 0 || h <= 0) return out;
+    const scale = (w * h) / total;
+    const rest = items.map((it) => ({ it, area: it.value * scale }));
+    let row = [];
+    const worst = (r, side) => {
+      const s = r.reduce((a, b) => a + b.area, 0);
+      let max = 0;
+      for (const { area } of r) max = Math.max(max, (side * side * area) / (s * s), (s * s) / (side * side * area));
+      return max;
+    };
+    const layoutRow = (r) => {
+      const s = r.reduce((a, b) => a + b.area, 0);
+      if (w >= h) {
+        const cw = s / h;
+        let cy = y;
+        for (const { it, area } of r) {
+          const ch = area / cw;
+          out.push({ it, x, y: cy, w: cw, h: ch });
+          cy += ch;
+        }
+        x += cw;
+        w -= cw;
+      } else {
+        const ch = s / w;
+        let cx = x;
+        for (const { it, area } of r) {
+          const cw = area / ch;
+          out.push({ it, x: cx, y, w: cw, h: ch });
+          cx += cw;
+        }
+        y += ch;
+        h -= ch;
+      }
+    };
+    while (rest.length) {
+      const side = Math.min(w, h);
+      const next = rest[0];
+      if (!row.length || worst([...row, next], side) <= worst(row, side)) {
+        row.push(rest.shift());
+      } else {
+        layoutRow(row);
+        row = [];
+      }
+    }
+    if (row.length) layoutRow(row);
+    return out;
+  }
+
+  function collapse(node) {
+    while (node.children.size === 1 && node.files.length === 0) node = [...node.children.values()][0];
+    return node;
+  }
+
+  function renderTreemap() {
+    const box = $('#treemap');
+    const W = box.clientWidth;
+    const H = box.clientHeight;
+    const parts = [];
+    const value = MODES[mode].value;
+    function draw(node, x, y, w, h, depth) {
+      const kids = [
+        ...[...node.children.values()].map((c) => ({ kind: 'dir', node: collapse(c), label: c.name, value: c.value })),
+        ...node.files.map((f) => ({ kind: 'file', f, value: Math.max(1, f.loc) })),
+      ].sort((a, b) => b.value - a.value);
+      for (const cell of squarify(kids, x, y, w, h)) {
+        const { it } = cell;
+        if (it.kind === 'file') {
+          const fill = ramp(value(it.f));
+          parts.push(
+            `<rect class="leaf" data-path="${esc(it.f.path)}" x="${cell.x.toFixed(1)}" y="${cell.y.toFixed(1)}" width="${Math.max(0, cell.w).toFixed(1)}" height="${Math.max(0, cell.h).toFixed(1)}" fill="${fill}" rx="3"></rect>`,
+          );
+          if (cell.w > 64 && cell.h > 18) {
+            const label = base(it.f.path);
+            const max = Math.floor((cell.w - 8) / 6.6);
+            parts.push(
+              `<text class="leaf-label" x="${(cell.x + 5).toFixed(1)}" y="${(cell.y + 14).toFixed(1)}" fill="${inkOn(fill)}">${esc(label.length > max ? label.slice(0, max - 1) + '…' : label)}</text>`,
+            );
+          }
+        } else {
+          const header = cell.w > 50 && cell.h > 36 && depth < 2 ? 18 : 0;
+          const name = it.node.path.slice(node.path ? node.path.length + 1 : 0);
+          if (header) {
+            const max = Math.floor((cell.w - 8) / 6.8);
+            const text = name + '/';
+            parts.push(
+              `<rect class="folder-hit" data-dir="${esc(it.node.path)}" x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${header}"></rect>`,
+              `<text class="folder-label" data-dir="${esc(it.node.path)}" x="${(cell.x + 4).toFixed(1)}" y="${(cell.y + 13).toFixed(1)}">${esc(text.length > max ? text.slice(0, max - 1) + '…' : text)}</text>`,
+            );
+          }
+          draw(it.node, cell.x + 1, cell.y + header, cell.w - 2, cell.h - header - 1, depth + 1);
+        }
+      }
+    }
+    draw(zoom, 0, 0, W, H, 0);
+    box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`;
+
+    // breadcrumbs
+    const trail = [];
+    for (let node = zoom; node; node = node.parent) trail.unshift(node);
+    $('#crumbs').innerHTML = trail
+      .map((node, i) =>
+        i === trail.length - 1
+          ? `<span>${esc(node.name || D.repo.name)}</span>`
+          : `<button type="button" data-crumb="${esc(node.path)}">${esc(node.name || D.repo.name)}</button>`,
+      )
+      .join(' / ');
+
+    const m = MODES[mode];
+    const stops = Array.from({ length: 9 }, (_, i) => ramp(i / 8)).join(',');
+    $('#legend').innerHTML = `<span>${m.lo}</span><span class="ramp" style="background:linear-gradient(90deg,${stops})"></span><span>${m.hi}</span>`;
+  }
+  function findDir(path) {
+    let node = tree;
+    if (!path) return tree;
+    for (const part of path.split('/')) node = node.children.get(part) || node;
+    return node;
+  }
+  $('#treemap').addEventListener('mousemove', (ev) => {
+    const p = ev.target.getAttribute('data-path');
+    if (p) showTip(fileTip(byPath.get(p)), ev);
+    else if (ev.target.getAttribute('data-dir')) {
+      const d = findDir(ev.target.getAttribute('data-dir'));
+      showTip(`<div class="t">${esc(d.path)}/</div><div class="muted">${n(d.value)} lines · click to zoom in</div>`, ev);
+    } else hideTip();
+  });
+  $('#treemap').addEventListener('mouseleave', hideTip);
+  $('#treemap').addEventListener('click', (ev) => {
+    const p = ev.target.getAttribute('data-path');
+    if (p) return openDrawer(p);
+    const d = ev.target.getAttribute('data-dir');
+    if (d) {
+      zoom = findDir(d);
+      hideTip();
+      renderTreemap();
+    }
+  });
+  $('#crumbs').addEventListener('click', (ev) => {
+    const c = ev.target.getAttribute('data-crumb');
+    if (c === null) return;
+    zoom = findDir(c);
+    renderTreemap();
+  });
+  $('#color-mode').addEventListener('click', (ev) => {
+    const m = ev.target.getAttribute('data-mode');
+    if (!m) return;
+    mode = m;
+    for (const b of $('#color-mode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === ev.target));
+    renderTreemap();
+  });
+
+  // ---------- sparkline ----------
+  function spark(values, w = 96, h = 26) {
+    const max = Math.max(1, ...values);
+    const step = w / (values.length - 1 || 1);
+    const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`).join(' ');
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="Commits per month, last 12 months"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+
+  // ---------- storms ----------
+  function renderStorms() {
+    const list = files.slice(0, 9);
+    $('#storm-list').innerHTML = list
+      .map(
+        (f) => `
+      <button class="storm" type="button" data-open="${esc(f.path)}">
+        <div class="wx">${WEATHER[f.weather].icon}<small class="risk-pill">${f.risk}</small></div>
+        <div>
+          <div class="p">${esc(base(f.path))}</div>
+          <div class="dir">${esc(f.path.slice(0, -base(f.path).length) || './')}</div>
+          <ul>${f.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+          <div class="spark-row" title="Commits per month, last 12 months">${spark(f.monthly, 120, 22)}<span>12-month activity</span></div>
+        </div>
+      </button>`,
+      )
+      .join('');
+  }
+
+  // ---------- skill ----------
+  function renderSkill() {
+    const s = D.skill;
+    if (!s || s.skipped) {
+      $('#skill-intro').textContent = 'Not enough history to back-test this repository.';
+      $('#skill-body').innerHTML = `<p class="note">Reason: ${esc(s ? s.reason : 'disabled')}. Repo Forecast needs at least 30 commits before the test window and a few bug fixes inside it.</p>`;
+      return;
+    }
+    $('#skill-intro').innerHTML = `We rewound the repository to <b>${date(s.cutoff)}</b>, ran the same model using only what was known then, and checked which files actually received bug fixes over the next ${s.horizonDays} days (${n(s.fixCommits)} fix commits touching ${n(s.filesWithFutureFixes)} of ${n(s.files)} files).`;
+    const aucBar = (label, v, color) =>
+      `<span>${label}</span><span class="bar"><i style="width:${v === null ? 0 : (v * 100).toFixed(1)}%;background:${color}"></i></span><b class="num">${v === null ? '—' : v.toFixed(2)}</b>`;
+    $('#skill-body').innerHTML = `
+      <div class="skill-grid">
+        <div class="stat"><div class="v">${s.lift ? s.lift.toFixed(1) + '×' : '—'}</div><div class="l">more likely to need a fix than an average file (top ${s.topK} files)</div></div>
+        <div class="stat"><div class="v">${s.hits} / ${s.topK}</div><div class="l">top-ranked files that really got a bug fix</div></div>
+        <div class="stat"><div class="v">${s.top20Capture === null ? '—' : pct(s.top20Capture)}</div><div class="l">of later bug-fix work landed in the riskiest 20% of files</div></div>
+        <div class="stat"><div class="v">${s.auc === null ? '—' : s.auc.toFixed(2)}</div><div class="l">ranking quality (AUC, 0.5 = coin flip, 1 = perfect)</div></div>
+      </div>
+      <div class="compare">
+        ${aucBar('Repo Forecast', s.auc, 'var(--accent)')}
+        ${aucBar('File size only', s.aucSizeOnly, 'var(--text-2)')}
+        ${aucBar('Coin flip', 0.5, 'var(--border)')}
+      </div>
+      <h4 class="note" style="margin:18px 0 6px">What it predicted on ${date(s.cutoff)}</h4>
+      <table><thead><tr><th>File</th><th class="num">Risk then</th><th class="num">Fix commits after</th></tr></thead><tbody>
+      ${s.topFiles
+        .map(
+          (t) =>
+            `<tr><td class="mono">${esc(t.path)}</td><td class="num">${t.risk}</td><td class="num">${t.futureFixes ? `<span class="badge hot">✓ ${t.futureFixes}</span>` : '<span class="muted">0</span>'}</td></tr>`,
+        )
+        .join('')}
+      </tbody></table>
+      <p class="note">Small samples are noisy: read the lift together with the hit count above.</p>`;
+  }
+
+  // ---------- fronts ----------
+  let frontFilter = 'hidden';
+  function renderFronts() {
+    const list = D.coupling.filter((c) => frontFilter === 'all' || c.hidden);
+    if (!list.length) {
+      $('#front-list').innerHTML = `<p class="note">No ${frontFilter === 'hidden' ? 'hidden ' : ''}change coupling found. Nice and tidy.</p>`;
+      return;
+    }
+    $('#front-list').innerHTML = list
+      .slice(0, 15)
+      .map(
+        (c) => `
+      <div class="front">
+        <div>
+          <div class="pair"><a href="#" data-open="${esc(c.a)}">${esc(c.a)}</a><span class="arrow">⇄</span><a href="#" data-open="${esc(c.b)}">${esc(c.b)}</a></div>
+          <div class="meter" title="Changed together in ${pct(c.degree)} of their commits"><i style="width:${pct(Math.min(1, c.degree))}"></i></div>
+        </div>
+        <div style="text-align:right">
+          <div><b>${n(c.shared)}</b> <span class="muted">shared commits · ${pct(c.degree)}</span></div>
+          <div style="margin-top:4px">${c.hidden ? '<span class="badge warn">no import link</span>' : '<span class="badge">imports</span>'} ${c.sameDir ? '' : '<span class="badge">cross-folder</span>'}</div>
+        </div>
+      </div>`,
+      )
+      .join('');
+  }
+  $('#front-filter').addEventListener('click', (ev) => {
+    const f = ev.target.getAttribute('data-f');
+    if (!f) return;
+    frontFilter = f;
+    for (const b of $('#front-filter').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === ev.target));
+    renderFronts();
+  });
+
+  // ---------- knowledge ----------
+  function renderKnowledge() {
+    const k = D.knowledge;
+    const bf = (v) => `<span class="badge ${v <= 1 ? 'hot' : v === 2 ? 'warn' : 'ok'}">${v <= 1 ? '⚠️ ' : ''}${v}</span>`;
+    $('#folders').innerHTML = `<table><thead><tr><th>Folder</th><th class="num">Files</th><th class="num">Lines</th><th class="num">Bus factor</th><th>Main authors</th></tr></thead><tbody>
+      ${k.folders
+        .slice(0, 12)
+        .map(
+          (f) =>
+            `<tr><td class="mono">${esc(f.folder)}</td><td class="num">${n(f.files)}</td><td class="num">${n(f.loc)}</td><td class="num">${bf(f.busFactor)}</td><td>${f.topAuthors.map((a) => `${esc(a.name)}${a.gone ? ' <span title="No commits in 6 months">⚠️</span>' : ''}`).join(', ')}</td></tr>`,
+        )
+        .join('')}</tbody></table>`;
+    $('#islands').innerHTML = k.islands.length
+      ? `<table><thead><tr><th>File</th><th>Owner</th><th class="num">Share</th></tr></thead><tbody>
+      ${k.islands
+        .map(
+          (i) =>
+            `<tr class="clickable" data-open="${esc(i.path)}"><td class="mono">${esc(i.path)}</td><td style="white-space:nowrap">${esc(i.owner)}${i.ownerGone ? ' <span title="No commits in 6 months">⚠️</span>' : ''}</td><td class="num">${pct(i.share)}</td></tr>`,
+        )
+        .join('')}</tbody></table>`
+      : '<p class="note">No knowledge islands. Knowledge is well spread.</p>';
+  }
+
+  // ---------- timeline ----------
+  function bars(values, color, label, unit) {
+    const W = 520;
+    const H = 70;
+    const max = Math.max(1, ...values);
+    const bw = W / values.length;
+    const weekStart = (i) => D.repo.asOf - (values.length - 1 - i) * 7 * 86400000;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="${H}" role="img" aria-label="${label}">
+      <line x1="0" y1="${H - 0.5}" x2="${W}" y2="${H - 0.5}" stroke="var(--border)" stroke-width="1"/>
+      ${values
+        .map((v, i) => {
+          const h = v ? Math.max(2, (v / max) * (H - 4)) : 0;
+          return `<g data-tip="${esc(`Week of ${date(weekStart(i))}: ${v} ${unit}`)}"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>${h ? `<rect x="${(i * bw + 1).toFixed(2)}" y="${(H - h).toFixed(2)}" width="${Math.max(1, bw - 2).toFixed(2)}" height="${h.toFixed(2)}" fill="${color}" rx="1.5"/>` : ''}</g>`;
+        })
+        .join('')}</svg>`;
+  }
+  function renderTimeline() {
+    const t = D.timeline;
+    const sum = (a) => a.reduce((s, x) => s + x, 0);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    const accent2 = getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim();
+    $('#timeline').innerHTML = `
+      <div class="tl-row"><div class="tl-label"><b>${n(sum(t.commits))}</b>commits</div>${bars(t.commits, accent, 'Commits per week', 'commits')}</div>
+      <div class="tl-row"><div class="tl-label"><b>${n(sum(t.fixes))}</b>bug fixes</div>${bars(t.fixes, accent2, 'Bug-fix commits per week', 'bug-fix commits')}</div>
+      <div class="tl-axis"><span>${date(D.repo.asOf - (t.weeks - 1) * 7 * 86400000)}</span><span>${date(D.repo.asOf)}</span></div>`;
+  }
+  $('#timeline').addEventListener('mousemove', (ev) => {
+    const g = ev.target.closest('[data-tip]');
+    if (g) showTip(esc(g.getAttribute('data-tip')), ev);
+    else hideTip();
+  });
+  $('#timeline').addEventListener('mouseleave', hideTip);
+
+  // ---------- table ----------
+  const COLS = [
+    { key: 'weather', label: '', get: (f) => f.risk, html: (f) => WEATHER[f.weather].icon },
+    { key: 'path', label: 'File', get: (f) => f.path, html: (f) => `<span class="mono">${esc(f.path)}</span>`, text: true },
+    { key: 'risk', label: 'Risk', get: (f) => f.risk, num: true },
+    { key: 'revisions', label: 'Commits', get: (f) => f.revisions, num: true },
+    { key: 'fixes', label: 'Fixes', get: (f) => f.fixes, num: true },
+    { key: 'loc', label: 'Lines', get: (f) => f.loc, num: true },
+    { key: 'complexity', label: 'Complexity', get: (f) => f.complexity, num: true },
+    { key: 'authors', label: 'Authors', get: (f) => f.authors.length, num: true },
+    { key: 'ownership', label: 'Top owner', get: (f) => f.ownership, html: (f) => (f.authors.length ? pct(f.ownership) : '—'), num: true },
+    { key: 'lastChange', label: 'Last change', get: (f) => f.lastChange || 0, html: (f) => ago(f.lastChange), num: true },
+  ];
+  let sortKey = 'risk';
+  let sortDir = -1;
+  function renderTable() {
+    const q = $('#file-search').value.trim().toLowerCase();
+    const col = COLS.find((c) => c.key === sortKey);
+    const rows = files
+      .filter((f) => !q || f.path.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const x = col.get(a);
+        const y = col.get(b);
+        return (col.text ? String(x).localeCompare(String(y)) : x - y) * sortDir;
+      });
+    $('#file-count').textContent = `${n(rows.length)} of ${n(files.length)} files`;
+    $('#file-table').innerHTML = `<thead><tr>${COLS.map(
+      (c) =>
+        `<th class="sortable ${c.num ? 'num' : ''}" data-sort="${c.key}" aria-sort="${c.key === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : 'none'}">${c.label}${c.key === sortKey ? (sortDir < 0 ? ' ↓' : ' ↑') : ''}</th>`,
+    ).join('')}</tr></thead><tbody>${rows
+      .slice(0, 500)
+      .map(
+        (f) =>
+          `<tr class="clickable" data-open="${esc(f.path)}">${COLS.map((c) => `<td class="${c.num ? 'num' : ''}">${c.html ? c.html(f) : n(c.get(f))}</td>`).join('')}</tr>`,
+      )
+      .join('')}</tbody>`;
+  }
+  $('#file-table').addEventListener('click', (ev) => {
+    const th = ev.target.closest('[data-sort]');
+    if (!th) return;
+    const k = th.getAttribute('data-sort');
+    if (k === sortKey) sortDir = -sortDir;
+    else {
+      sortKey = k;
+      sortDir = COLS.find((c) => c.key === k).text ? 1 : -1;
+    }
+    renderTable();
+  });
+  $('#file-search').addEventListener('input', renderTable);
+
+  // ---------- drawer ----------
+  function openDrawer(path) {
+    const f = byPath.get(path);
+    if (!f) return;
+    hideTip();
+    const w = WEATHER[f.weather];
+    const fronts = D.coupling.filter((c) => c.a === path || c.b === path);
+    const comp = (label, v, weight) =>
+      `<div class="component"><span>${label} <span class="muted">×${weight}</span></span><span class="bar"><i style="width:${(v * 100).toFixed(0)}%"></i></span><b class="num">${(v * 100).toFixed(0)}</b></div>`;
+    const months = f.monthly;
+    const maxM = Math.max(1, ...months);
+    $('#drawer').innerHTML = `
+      <button class="icon-btn" type="button" id="drawer-close" style="float:right" aria-label="Close">✕</button>
+      <h3>${esc(f.path)}</h3>
+      <div class="muted">${esc(f.language)} · last changed ${f.lastChange ? (ago(f.lastChange) === 'same day' ? 'on the day of the latest commit' : ago(f.lastChange).replace('before', 'before the latest commit')) : 'before the analysed period'}</div>
+      <div style="display:flex;align-items:center;gap:12px;margin:16px 0">
+        <span style="font-size:48px;line-height:1">${w.icon}</span>
+        <div><div style="font-size:26px;font-weight:700">Risk ${f.risk}</div><div class="muted">${w.label}</div></div>
+      </div>
+      <div class="kv">
+        <div class="stat"><div class="v">${n(f.revisions)}</div><div class="l">commits</div></div>
+        <div class="stat"><div class="v">${n(f.fixes)}</div><div class="l">bug-fix commits</div></div>
+        <div class="stat"><div class="v">${n(f.loc)}</div><div class="l">lines of code</div></div>
+        <div class="stat"><div class="v">${n(f.complexity)}</div><div class="l">complexity</div></div>
+        <div class="stat"><div class="v">${f.maxIndent}</div><div class="l">max nesting</div></div>
+        <div class="stat"><div class="v">${n(f.churn)}</div><div class="l">lines changed</div></div>
+      </div>
+      <h4>Why</h4>
+      <ul>${f.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+      <h4>What the score is made of</h4>
+      ${comp('Hotspot (change × complexity)', f.components.hotspot, 0.55)}
+      ${comp('Bug-fix history', f.components.fixes, 0.3)}
+      ${comp('No clear owner', f.components.diffusion, 0.15)}
+      <h4>Commits per month, last 12 months</h4>
+      <svg viewBox="0 0 240 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Commits per month">${months
+        .map((v, i) => {
+          const h = v ? Math.max(2, (v / maxM) * 52) : 0;
+          return `<g><title>${v} commits</title><rect x="${i * 20 + 2}" y="${58 - h}" width="16" height="${h}" rx="2" fill="var(--accent)"/></g>`;
+        })
+        .join('')}<line x1="0" x2="240" y1="58.5" y2="58.5" stroke="var(--border)"/></svg>
+      <h4>Authors</h4>
+      <ul class="authors">${f.authors
+        .slice(0, 8)
+        .map((a) => `<li><span>${esc(a.name)}</span><span class="muted">${n(a.commits)} commit${a.commits === 1 ? '' : 's'} · ${n(a.lines)} lines</span></li>`)
+        .join('') || '<li class="muted">No commits in the analysed period</li>'}</ul>
+      ${
+        fronts.length
+          ? `<h4>Changes together with</h4><ul class="authors">${fronts
+              .map((c) => {
+                const other = c.a === path ? c.b : c.a;
+                return `<li><a href="#" class="mono" data-open="${esc(other)}">${esc(other)}</a><span class="muted">${pct(c.degree)}${c.hidden ? ' · no import' : ''}</span></li>`;
+              })
+              .join('')}</ul>`
+          : ''
+      }
+      ${f.imports.length ? `<h4>Imports (${f.imports.length})</h4><ul class="authors">${f.imports.slice(0, 12).map((p) => `<li><a href="#" class="mono" data-open="${esc(p)}">${esc(p)}</a></li>`).join('')}</ul>` : ''}`;
+    document.body.classList.add('drawer-open');
+    $('#drawer-close').focus();
+  }
+  const closeDrawer = () => document.body.classList.remove('drawer-open');
+  $('#drawer-bg').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (ev) => ev.key === 'Escape' && closeDrawer());
+  document.addEventListener('click', (ev) => {
+    if (ev.target.id === 'drawer-close') return closeDrawer();
+    const el = ev.target.closest('[data-open]');
+    if (el && !ev.target.closest('#treemap')) {
+      ev.preventDefault();
+      openDrawer(el.getAttribute('data-open'));
+    }
+  });
+
+  // ---------- footer & theme ----------
+  $('#footer').innerHTML = `Generated by <a href="${esc(D.tool.url)}">repo-forecast</a> ${esc(D.tool.version)} · commit <span class="mono">${esc(D.repo.head.slice(0, 10))}</span> · analysed in ${(D.elapsedMs / 1000).toFixed(1)}s · history since ${date(D.repo.firstCommit)}`;
+  $('#theme-btn').addEventListener('click', () => {
+    document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
+    renderTreemap();
+    renderTimeline();
+  });
+  let resizeTimer;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderTreemap, 120);
+  });
+
+  document.title = `${D.totals.climate.weather.icon} ${D.repo.name} · Repo Forecast`;
+  renderHero();
+  renderTreemap();
+  renderStorms();
+  renderSkill();
+  renderFronts();
+  renderKnowledge();
+  renderTimeline();
+  renderTable();
+})();
+
+    </script>
+  </body>
+</html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>__TITLE__</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌦️</text></svg>"
+    />
+    <style>
+      /*__STYLE__*/
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="topbar">
+          <div class="brand">
+            <span class="logo" aria-hidden="true">🌦️</span> Repo Forecast
+            <small id="repo-name"></small>
+          </div>
+          <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+        </div>
+        <div class="hero-grid">
+          <div>
+            <div class="today">
+              <div class="big-icon" id="climate-icon" aria-hidden="true"></div>
+              <div>
+                <h1 id="climate-title"></h1>
+                <div class="sub" id="climate-sub"></div>
+              </div>
+            </div>
+            <p class="headline" id="headline"></p>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Sections">
+      <div class="wrap">
+        <a href="#map">Weather map</a>
+        <a href="#storms">Storm warnings</a>
+        <a href="#skill">Forecast accuracy</a>
+        <a href="#fronts">Hidden fronts</a>
+        <a href="#knowledge">Knowledge</a>
+        <a href="#activity">Activity</a>
+        <a href="#all">All files</a>
+      </div>
+    </nav>
+
+    <main class="wrap">
+      <section id="map" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Weather map</h2>
+            <p>Every source file, sized by lines of code. Click a folder to zoom in, a file for details.</p>
+          </div>
+        </div>
+        <div class="map-tools">
+          <div class="crumbs" id="crumbs"></div>
+          <div class="seg" id="color-mode" role="group" aria-label="Colour by">
+            <button type="button" data-mode="risk" aria-pressed="true">Storm risk</button>
+            <button type="button" data-mode="churn">Change rate</button>
+            <button type="button" data-mode="complexity">Complexity</button>
+            <button type="button" data-mode="ownership">Single owner</button>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div id="treemap" role="img" aria-label="Treemap of source files coloured by risk"></div>
+      </section>
+
+      <section id="storms">
+        <div class="section-head">
+          <div>
+            <h2>Storm warnings</h2>
+            <p>The files most likely to need a bug fix next, and why.</p>
+          </div>
+        </div>
+        <div class="storms" id="storm-list"></div>
+      </section>
+
+      <section id="skill" class="card">
+        <div class="section-head">
+          <div>
+            <h2>How good is this forecast?</h2>
+            <p id="skill-intro"></p>
+          </div>
+        </div>
+        <div id="skill-body"></div>
+      </section>
+
+      <section id="fronts" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Hidden fronts</h2>
+            <p>
+              Files that keep changing in the same commits. When they don't import each other, the link lives only in
+              someone's head.
+            </p>
+          </div>
+          <div class="seg" id="front-filter" role="group" aria-label="Filter pairs">
+            <button type="button" data-f="hidden" aria-pressed="true">Hidden only</button>
+            <button type="button" data-f="all" aria-pressed="false">All pairs</button>
+          </div>
+        </div>
+        <div id="front-list"></div>
+      </section>
+
+      <section id="knowledge">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Bus factor by folder</h2>
+                <p>How many people together wrote more than half of each folder.</p>
+              </div>
+            </div>
+            <div id="folders"></div>
+          </div>
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Knowledge islands</h2>
+                <p>Files that one person wrote almost alone. ⚠️ means they haven't committed in 6 months.</p>
+              </div>
+            </div>
+            <div id="islands" class="scroll" style="max-height: 420px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="activity" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Activity, last 52 weeks</h2>
+            <p>Commits per week, and how many of them were bug fixes.</p>
+          </div>
+        </div>
+        <div id="timeline"></div>
+      </section>
+
+      <section id="all" class="card">
+        <div class="section-head">
+          <div>
+            <h2>All files</h2>
+            <p>Sort by any column. This is the table view of the weather map.</p>
+          </div>
+        </div>
+        <div class="table-tools">
+          <input class="search" id="file-search" type="search" placeholder="Filter by path…" aria-label="Filter files" />
+          <span class="muted" id="file-count"></span>
+        </div>
+        <div class="scroll"><table id="file-table"></table></div>
+      </section>
+    </main>
+
+    <footer class="wrap" id="footer"></footer>
+
+    <div id="tooltip" role="tooltip"></div>
+    <div id="drawer-bg"></div>
+    <aside id="drawer" aria-label="File details"></aside>
+
+    <script id="forecast-data" type="application/json">
+      /*__DATA__*/
+    </script>
+    <script>
+      /*__SCRIPT__*/
+    </script>
+  </body>
+</html>

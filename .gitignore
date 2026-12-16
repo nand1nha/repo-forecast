@@ -1,0 +1,4 @@
+node_modules/
+repo-forecast.html
+*.log
+.DS_Store

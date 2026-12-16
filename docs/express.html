@@ -1,0 +1,1524 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>express · Repo Forecast</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌦️</text></svg>"
+    />
+    <style>
+      :root {
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f2f5;
+  --border: #e3e6eb;
+  --text: #191919;
+  --text-2: #5f6670;
+  --accent: #257de0;
+  --accent-2: #f47230;
+  --good: #1a8f5a;
+  --warn: #b86e00;
+  --bad: #c43d3d;
+  --sky-1: #dcecff;
+  --sky-2: #f8fbff;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+  --radius: 14px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) {
+    color-scheme: dark;
+    --bg: #111214;
+    --surface: #191919;
+    --surface-2: #222326;
+    --border: #2e3035;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --accent: #338ced;
+    --accent-2: #e76624;
+    --good: #3fbf7f;
+    --warn: #e0a030;
+    --bad: #ef6b6b;
+    --sky-1: #15233a;
+    --sky-2: #111214;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111214;
+  --surface: #191919;
+  --surface-2: #222326;
+  --border: #2e3035;
+  --text: #efefef;
+  --text-2: #9c9c9c;
+  --accent: #338ced;
+  --accent-2: #e76624;
+  --good: #3fbf7f;
+  --warn: #e0a030;
+  --bad: #ef6b6b;
+  --sky-1: #15233a;
+  --sky-2: #111214;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+}
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- header / hero ---------- */
+.hero {
+  background: linear-gradient(180deg, var(--sky-1), var(--sky-2));
+  border-bottom: 1px solid var(--border);
+  padding: 28px 0 32px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand .logo {
+  font-size: 22px;
+}
+.brand small {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.icon-btn:hover {
+  border-color: var(--accent);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+.today {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.today .big-icon {
+  font-size: 84px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.12));
+}
+.today h1 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.today .sub {
+  color: var(--text-2);
+  margin-top: 6px;
+}
+.headline {
+  margin-top: 14px;
+  font-size: 17px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+}
+.stat .v {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat .l {
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+
+/* ---------- sections ---------- */
+section {
+  margin: 28px 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.section-head p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+nav.toc {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+nav.toc .wrap {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+nav.toc a {
+  color: var(--text-2);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+nav.toc a:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ---------- chips & badges ---------- */
+.seg {
+  display: inline-flex;
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.badge.hot {
+  border-color: color-mix(in srgb, var(--bad) 50%, transparent);
+  color: var(--bad);
+}
+.badge.warn {
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+  color: var(--warn);
+}
+.badge.ok {
+  border-color: color-mix(in srgb, var(--good) 50%, transparent);
+  color: var(--good);
+}
+
+/* ---------- treemap ---------- */
+.map-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.crumbs {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text-2);
+  flex: 1;
+  min-width: 200px;
+}
+.crumbs button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+#treemap {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+#treemap svg {
+  display: block;
+}
+#treemap .leaf {
+  cursor: pointer;
+  stroke: var(--surface);
+  stroke-width: 2px;
+}
+#treemap .leaf:hover {
+  stroke: var(--text);
+}
+#treemap .folder-label {
+  font-size: 11.5px;
+  font-family: var(--mono);
+  fill: var(--text-2);
+  cursor: zoom-in;
+}
+#treemap .folder-hit {
+  fill: transparent;
+  cursor: zoom-in;
+}
+#treemap .leaf-label {
+  font-size: 11px;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.legend .ramp {
+  width: 160px;
+  height: 10px;
+  border-radius: 5px;
+}
+
+/* ---------- tooltip ---------- */
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 100;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  padding: 10px 12px;
+  font-size: 13px;
+  max-width: 340px;
+  opacity: 0;
+  transition: opacity 0.08s;
+}
+#tooltip.on {
+  opacity: 1;
+}
+#tooltip .t {
+  font-family: var(--mono);
+  font-weight: 600;
+  word-break: break-all;
+}
+#tooltip .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--text-2);
+}
+#tooltip .row b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- storm list ---------- */
+.storms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+}
+.storm {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+}
+.storm:hover {
+  border-color: var(--accent);
+}
+.storm .wx {
+  font-size: 34px;
+  line-height: 1;
+  text-align: center;
+}
+.storm .wx small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 4px;
+  font-weight: 600;
+}
+.storm .p {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-all;
+}
+.storm ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.storm .dir {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-2);
+  word-break: break-all;
+}
+.spark-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.spark {
+  color: var(--accent);
+}
+.risk-pill {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ---------- fronts ---------- */
+.front {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.front:first-child {
+  border-top: 0;
+}
+.front .pair {
+  font-family: var(--mono);
+  font-size: 13px;
+  word-break: break-all;
+}
+.front .pair a {
+  text-decoration: none;
+}
+.front .pair a:hover {
+  text-decoration: underline;
+}
+.front .pair .arrow {
+  color: var(--text-2);
+  padding: 0 6px;
+}
+.front .meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  margin-top: 6px;
+  overflow: hidden;
+}
+.front .meter > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* ---------- tables ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+th.sortable:hover {
+  color: var(--text);
+}
+td.num,
+th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+tbody tr.clickable {
+  cursor: pointer;
+}
+tbody tr.clickable:hover {
+  background: var(--surface-2);
+}
+.table-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.search {
+  flex: 1;
+  max-width: 360px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.scroll {
+  max-height: 520px;
+  overflow: auto;
+}
+.scroll thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+
+/* ---------- timeline ---------- */
+.tl-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.tl-row + .tl-row {
+  margin-top: 8px;
+}
+.tl-label {
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-align: right;
+  padding-bottom: 2px;
+}
+.tl-label b {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+}
+.tl-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-2);
+  margin: 4px 0 0 122px;
+}
+
+/* ---------- skill ---------- */
+.skill-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.skill-grid .stat .v {
+  font-size: 28px;
+}
+.compare {
+  display: grid;
+  grid-template-columns: 150px 1fr 56px;
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 13.5px;
+  margin-top: 8px;
+}
+.compare .bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  position: relative;
+  overflow: hidden;
+}
+.compare .bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+}
+.muted {
+  color: var(--text-2);
+}
+.note {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* ---------- drawer ---------- */
+#drawer-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 50;
+}
+#drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(520px, 100vw);
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.15);
+  transform: translateX(105%);
+  transition: transform 0.25s ease;
+  z-index: 60;
+  overflow-y: auto;
+  padding: 24px;
+}
+body.drawer-open #drawer {
+  transform: none;
+}
+body.drawer-open #drawer-bg {
+  opacity: 1;
+  pointer-events: auto;
+}
+#drawer h3 {
+  font-family: var(--mono);
+  font-size: 15px;
+  word-break: break-all;
+  margin: 0 0 4px;
+}
+#drawer h4 {
+  margin: 20px 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+.kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+.kv .stat {
+  box-shadow: none;
+  padding: 10px;
+}
+.kv .stat .v {
+  font-size: 19px;
+}
+.component .bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.component .bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.component {
+  display: grid;
+  grid-template-columns: 190px 1fr 36px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.authors li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  padding: 3px 0;
+}
+.authors {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+footer {
+  color: var(--text-2);
+  font-size: 13px;
+  padding: 24px 0 48px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .hero-grid,
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .skill-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .today .big-icon {
+    font-size: 64px;
+  }
+}
+@media print {
+  nav.toc,
+  .icon-btn,
+  #drawer,
+  #drawer-bg {
+    display: none;
+  }
+}
+
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="topbar">
+          <div class="brand">
+            <span class="logo" aria-hidden="true">🌦️</span> Repo Forecast
+            <small id="repo-name"></small>
+          </div>
+          <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+        </div>
+        <div class="hero-grid">
+          <div>
+            <div class="today">
+              <div class="big-icon" id="climate-icon" aria-hidden="true"></div>
+              <div>
+                <h1 id="climate-title"></h1>
+                <div class="sub" id="climate-sub"></div>
+              </div>
+            </div>
+            <p class="headline" id="headline"></p>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="Sections">
+      <div class="wrap">
+        <a href="#map">Weather map</a>
+        <a href="#storms">Storm warnings</a>
+        <a href="#skill">Forecast accuracy</a>
+        <a href="#fronts">Hidden fronts</a>
+        <a href="#knowledge">Knowledge</a>
+        <a href="#activity">Activity</a>
+        <a href="#all">All files</a>
+      </div>
+    </nav>
+
+    <main class="wrap">
+      <section id="map" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Weather map</h2>
+            <p>Every source file, sized by lines of code. Click a folder to zoom in, a file for details.</p>
+          </div>
+        </div>
+        <div class="map-tools">
+          <div class="crumbs" id="crumbs"></div>
+          <div class="seg" id="color-mode" role="group" aria-label="Colour by">
+            <button type="button" data-mode="risk" aria-pressed="true">Storm risk</button>
+            <button type="button" data-mode="churn">Change rate</button>
+            <button type="button" data-mode="complexity">Complexity</button>
+            <button type="button" data-mode="ownership">Single owner</button>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div id="treemap" role="img" aria-label="Treemap of source files coloured by risk"></div>
+      </section>
+
+      <section id="storms">
+        <div class="section-head">
+          <div>
+            <h2>Storm warnings</h2>
+            <p>The files most likely to need a bug fix next, and why.</p>
+          </div>
+        </div>
+        <div class="storms" id="storm-list"></div>
+      </section>
+
+      <section id="skill" class="card">
+        <div class="section-head">
+          <div>
+            <h2>How good is this forecast?</h2>
+            <p id="skill-intro"></p>
+          </div>
+        </div>
+        <div id="skill-body"></div>
+      </section>
+
+      <section id="fronts" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Hidden fronts</h2>
+            <p>
+              Files that keep changing in the same commits. When they don't import each other, the link lives only in
+              someone's head.
+            </p>
+          </div>
+          <div class="seg" id="front-filter" role="group" aria-label="Filter pairs">
+            <button type="button" data-f="hidden" aria-pressed="true">Hidden only</button>
+            <button type="button" data-f="all" aria-pressed="false">All pairs</button>
+          </div>
+        </div>
+        <div id="front-list"></div>
+      </section>
+
+      <section id="knowledge">
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Bus factor by folder</h2>
+                <p>How many people together wrote more than half of each folder.</p>
+              </div>
+            </div>
+            <div id="folders"></div>
+          </div>
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <h2>Knowledge islands</h2>
+                <p>Files that one person wrote almost alone. ⚠️ means they haven't committed in 6 months.</p>
+              </div>
+            </div>
+            <div id="islands" class="scroll" style="max-height: 420px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="activity" class="card">
+        <div class="section-head">
+          <div>
+            <h2>Activity, last 52 weeks</h2>
+            <p>Commits per week, and how many of them were bug fixes.</p>
+          </div>
+        </div>
+        <div id="timeline"></div>
+      </section>
+
+      <section id="all" class="card">
+        <div class="section-head">
+          <div>
+            <h2>All files</h2>
+            <p>Sort by any column. This is the table view of the weather map.</p>
+          </div>
+        </div>
+        <div class="table-tools">
+          <input class="search" id="file-search" type="search" placeholder="Filter by path…" aria-label="Filter files" />
+          <span class="muted" id="file-count"></span>
+        </div>
+        <div class="scroll"><table id="file-table"></table></div>
+      </section>
+    </main>
+
+    <footer class="wrap" id="footer"></footer>
+
+    <div id="tooltip" role="tooltip"></div>
+    <div id="drawer-bg"></div>
+    <aside id="drawer" aria-label="File details"></aside>
+
+    <script id="forecast-data" type="application/json">
+      {"tool":{"name":"repo-forecast","version":"1.0.0","url":"https://github.com/JoaoGamaa/repo-forecast"},"repo":{"name":"express","head":"43fca52d28a422c8be48fd489cbd4f2d6152bab6","asOf":1793650526000,"firstCommit":1246042578000,"since":null},"totals":{"commits":5644,"fixCommits":680,"authors":386,"files":58,"loc":2476,"stormyLocShare":0.6882067851373183,"languages":{"JavaScript":2392,"HTML":40,"CSS":44},"weatherCounts":{"storm":6,"rain":12,"cloudy":13,"fair":16,"sunny":11},"climate":{"commits":50,"fixes":7,"fixRatio":0.14,"days":318,"weather":{"id":"sunny","icon":"☀️","label":"Sunny"}}},"files":[{"path":"lib/response.js","language":"JavaScript","loc":479,"complexity":726,"meanIndent":1.52,"maxIndent":5,"imports":["lib/utils.js"],"revisions":397,"churn":5331,"fixes":101,"authors":[{"name":"Tj Holowaychuk","commits":211,"lines":2789},{"name":"Douglas Christopher Wilson","commits":63,"lines":1405},{"name":"Jonathan Ong","commits":9,"lines":163},{"name":"Julian Gruber","commits":1,"lines":88},{"name":"Wes Todd","commits":4,"lines":74},{"name":"Michael Ahlers","commits":3,"lines":50},{"name":"Mike Tunnicliffe","commits":5,"lines":45},{"name":"Jon Church","commits":4,"lines":44},{"name":"Roman Shtylman","commits":6,"lines":41},{"name":"cjihrig","commits":1,"lines":40},{"name":"Greg Guthe","commits":1,"lines":36},{"name":"Blake Embrey","commits":3,"lines":35},{"name":"Aaron Clover","commits":1,"lines":34},{"name":"Sebastian Beltran","commits":2,"lines":32},{"name":"agchou","commits":1,"lines":29},{"name":"Max Riveiro","commits":2,"lines":28},{"name":"Seth Samuel","commits":1,"lines":24},{"name":"FDrag0n","commits":1,"lines":20},{"name":"Andrea Polverino","commits":1,"lines":19},{"name":"Benjamin Tan","commits":1,"lines":17},{"name":"Greg Methvin","commits":3,"lines":16},{"name":"Eduardo Sorribas","commits":3,"lines":15},{"name":"Yad Smood","commits":1,"lines":15},{"name":"Jérémy Lal","commits":2,"lines":13},{"name":"Oz Michaeli","commits":1,"lines":11},{"name":"Daniel Shaw","commits":2,"lines":10},{"name":"cui fliter","commits":1,"lines":10},{"name":"Chris Barth","commits":1,"lines":10},{"name":"David Wood","commits":1,"lines":10},{"name":"Michael Ficarra","commits":1,"lines":10},{"name":"Ruben Verborgh","commits":1,"lines":10},{"name":"Nadav Ivgi","commits":1,"lines":9},{"name":"3imed-jaberi","commits":1,"lines":8},{"name":"fmtappendf","commits":1,"lines":7},{"name":"Yury Shkoda","commits":1,"lines":7},{"name":"Tito D. Kesumo Siregar","commits":1,"lines":7},{"name":"Andy VanWagoner","commits":1,"lines":7},{"name":"Szymon Łągiewka","commits":1,"lines":6},{"name":"Vasilyev Dmitry","commits":1,"lines":6},{"name":"Nanasi","commits":1,"lines":5},{"name":"riadh","commits":1,"lines":5},{"name":"Phillip Barta","commits":2,"lines":4},{"name":"Tiago Relvao","commits":2,"lines":4},{"name":"Alberto Leal","commits":2,"lines":4},{"name":"Jon Jenkins","commits":2,"lines":4},{"name":"Tommaso Tofacchi","commits":1,"lines":4},{"name":"Kim","commits":1,"lines":4},{"name":"zhangky","commits":1,"lines":4},{"name":"Joshua Caron","commits":1,"lines":4},{"name":"void","commits":1,"lines":4},{"name":"Fishrock123","commits":1,"lines":4},{"name":"Behcet Uyar","commits":1,"lines":4},{"name":"Thomas Cort","commits":1,"lines":4},{"name":"Phat","commits":1,"lines":4},{"name":"Kevin Shay","commits":1,"lines":4},{"name":"Alex Upadhyay","commits":1,"lines":4},{"name":"Pavel Brylov","commits":1,"lines":4},{"name":"Guillermo Rauch","commits":1,"lines":4},{"name":"Pierre Matri","commits":1,"lines":4},{"name":"Aaron Heckmann","commits":2,"lines":3},{"name":"Bernice Wu","commits":1,"lines":3},{"name":"Juan José","commits":1,"lines":3},{"name":"whoalin1","commits":1,"lines":2},{"name":"Chris Z","commits":1,"lines":2},{"name":"Alexander Cerutti","commits":1,"lines":2},{"name":"Bhavya Dhiman","commits":1,"lines":2},{"name":"Chris de Almeida","commits":1,"lines":2},{"name":"Carlos Serrano","commits":1,"lines":2},{"name":"apeltop","commits":1,"lines":2},{"name":"caioagiani","commits":1,"lines":2},{"name":"drewm","commits":1,"lines":2},{"name":"Hussein Mohamed","commits":1,"lines":2},{"name":"Louis","commits":1,"lines":2},{"name":"Tony Anisimov","commits":1,"lines":2},{"name":"Ángel Sanz","commits":1,"lines":2},{"name":"Andy Fleming","commits":1,"lines":2},{"name":"Bessie Chan","commits":1,"lines":2},{"name":"Tony Edwards","commits":1,"lines":2},{"name":"Dan Neumann","commits":1,"lines":2},{"name":"Shivam Sharma","commits":1,"lines":1},{"name":"lemmy","commits":1,"lines":1},{"name":"Jenkins","commits":1,"lines":1},{"name":"Hage Yaapa","commits":1,"lines":1},{"name":"Alex Weeks","commits":1,"lines":1},{"name":"Dmitry Bochkarev","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.523,"lastChange":1791546834000,"firstChange":1296793242000,"monthly":[0,0,2,0,0,0,0,2,0,1,1,3],"components":{"hotspot":1,"fixes":1,"diffusion":0.477,"churnRank":1,"complexityRank":1},"risk":92,"weather":"storm","reasons":["Changes a lot: 397 commits (top 1% of 58 files)","Complex: 479 lines, nested up to 5 levels (top 1%)","101 bug-fix commits touched it"]},{"path":"lib/application.js","language":"JavaScript","loc":262,"complexity":369,"meanIndent":1.41,"maxIndent":5,"imports":["lib/view.js","lib/utils.js"],"revisions":184,"churn":2803,"fixes":32,"authors":[{"name":"Tj Holowaychuk","commits":91,"lines":1481},{"name":"Douglas Christopher Wilson","commits":32,"lines":688},{"name":"Roman Shtylman","commits":16,"lines":340},{"name":"Fabien Franzen","commits":1,"lines":60},{"name":"Evan Hahn","commits":3,"lines":38},{"name":"Phillip Barta","commits":2,"lines":29},{"name":"agchou","commits":1,"lines":26},{"name":"lemmy","commits":1,"lines":16},{"name":"Szymon Łągiewka","commits":1,"lines":14},{"name":"Wes Todd","commits":1,"lines":14},{"name":"asaf david","commits":1,"lines":14},{"name":"Nadav Ivgi","commits":2,"lines":8},{"name":"Oliver Salzburg","commits":3,"lines":6},{"name":"Vitaly","commits":1,"lines":6},{"name":"Hrvoje Šimić","commits":2,"lines":4},{"name":"Mick A.","commits":1,"lines":4},{"name":"Jamie Barton","commits":1,"lines":4},{"name":"Jonathan Ong","commits":1,"lines":4},{"name":"Pavel Lang","commits":1,"lines":4},{"name":"Nick Heiner","commits":1,"lines":3},{"name":"Caridy Patino","commits":1,"lines":3},{"name":"Peter Rekdal Sunde","commits":1,"lines":3},{"name":"Max Riveiro","commits":2,"lines":2},{"name":"Nitin Mohapatra","commits":1,"lines":2},{"name":"AkaHarshit","commits":1,"lines":2},{"name":"TheMysterious","commits":1,"lines":2},{"name":"Jon Koops","commits":1,"lines":2},{"name":"Czarek","commits":1,"lines":2},{"name":"Hussein Mohamed","commits":1,"lines":2},{"name":"Alexander Shemetovsky","commits":1,"lines":2},{"name":"Deepak Kapoor","commits":1,"lines":2},{"name":"Ivan Fraixedes","commits":1,"lines":2},{"name":"Haoliang Gao","commits":1,"lines":2},{"name":"Matt Copperwaite","commits":1,"lines":2},{"name":"Jake Seip","commits":1,"lines":2},{"name":"Charles Holbrow","commits":1,"lines":2},{"name":"Alexey Kucherenko","commits":1,"lines":2},{"name":"Nicholas Kinsey","commits":1,"lines":2},{"name":"Max Melentiev","commits":1,"lines":1},{"name":"riadh","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.528,"lastChange":1781555803000,"firstChange":1318004634000,"monthly":[1,0,1,0,0,0,0,1,0,0,0,0],"components":{"hotspot":0.974,"fixes":0.947,"diffusion":0.472,"churnRank":0.982,"complexityRank":0.982},"risk":89,"weather":"storm","reasons":["Changes a lot: 184 commits (top 2% of 58 files)","Complex: 262 lines, nested up to 5 levels (top 2%)","32 bug-fix commits touched it"]},{"path":"lib/request.js","language":"JavaScript","loc":154,"complexity":142,"meanIndent":0.92,"maxIndent":4,"imports":[],"revisions":178,"churn":2455,"fixes":22,"authors":[{"name":"Tj Holowaychuk","commits":115,"lines":1612},{"name":"Douglas Christopher Wilson","commits":27,"lines":420},{"name":"Jonathan Ong","commits":5,"lines":207},{"name":"Guy Ellis Monster","commits":1,"lines":36},{"name":"AbdelMonaam Aouini","commits":1,"lines":31},{"name":"Greg Methvin","commits":3,"lines":27},{"name":"Ashley Streb","commits":2,"lines":26},{"name":"Ángel Sanz","commits":2,"lines":13},{"name":"Marcos Molina","commits":1,"lines":12},{"name":"Roman Shtylman","commits":3,"lines":8},{"name":"Alexander Marenin","commits":1,"lines":8},{"name":"Elvin Yung","commits":1,"lines":8},{"name":"Sebastian Beltran","commits":1,"lines":6},{"name":"Ayoub Mabrouk","commits":1,"lines":5},{"name":"James Ross","commits":1,"lines":4},{"name":"Szymon Łągiewka","commits":1,"lines":4},{"name":"Horatiu Eugen Vlad","commits":1,"lines":4},{"name":"Pavel Brylov","commits":1,"lines":4},{"name":"Candid Dauth","commits":1,"lines":4},{"name":"fmtappendf","commits":1,"lines":2},{"name":"TEJ","commits":1,"lines":2},{"name":"Jon Church","commits":1,"lines":2},{"name":"Florian Brandt","commits":1,"lines":2},{"name":"Takuma Hanatani","commits":1,"lines":2},{"name":"Paul Serby","commits":1,"lines":2},{"name":"Troy Goode","commits":1,"lines":2},{"name":"agchou","commits":1,"lines":1},{"name":"Pau Ramon","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.657,"lastChange":1791546834000,"firstChange":1296793242000,"monthly":[0,0,2,0,0,0,0,1,1,0,0,1],"components":{"hotspot":0.956,"fixes":0.982,"diffusion":0.343,"churnRank":0.965,"complexityRank":0.93},"risk":87,"weather":"storm","reasons":["Changes a lot: 178 commits (top 4% of 58 files)","Complex: 154 lines, nested up to 4 levels (top 7%)","22 bug-fix commits touched it"]},{"path":"examples/search/index.js","language":"JavaScript","loc":39,"complexity":41,"meanIndent":1.05,"maxIndent":3,"imports":[],"revisions":12,"churn":171,"fixes":2,"authors":[{"name":"Viny Brun Kriesang","commits":1,"lines":60},{"name":"Tj Holowaychuk","commits":1,"lines":57},{"name":"Douglas Christopher Wilson","commits":4,"lines":16},{"name":"Jamie Barton","commits":1,"lines":11},{"name":"agchou","commits":1,"lines":8},{"name":"Owen Luke","commits":1,"lines":6},{"name":"sakateka","commits":1,"lines":6},{"name":"chainhelen","commits":1,"lines":5},{"name":"Szymon Łągiewka","commits":1,"lines":2}],"mainAuthor":"Viny Brun Kriesang","ownership":0.351,"lastChange":1769915543000,"firstChange":1347985872000,"monthly":[0,0,1,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.832,"fixes":0.965,"diffusion":0.649,"churnRank":0.57,"complexityRank":0.789},"risk":84,"weather":"storm","reasons":["2 bug-fix commits touched it","9 people edit it and no one owns more than 35%"]},{"path":"lib/utils.js","language":"JavaScript","loc":120,"complexity":161,"meanIndent":1.34,"maxIndent":3,"imports":[],"revisions":107,"churn":1951,"fixes":14,"authors":[{"name":"Tj Holowaychuk","commits":38,"lines":886},{"name":"Douglas Christopher Wilson","commits":25,"lines":466},{"name":"Jonathan Ong","commits":5,"lines":200},{"name":"Roman Shtylman","commits":6,"lines":73},{"name":"Pavel Brylov","commits":1,"lines":70},{"name":"Lawrence Page","commits":1,"lines":35},{"name":"Blake Embrey","commits":1,"lines":31},{"name":"Andy VanWagoner","commits":1,"lines":23},{"name":"Alex Kocharin","commits":1,"lines":19},{"name":"lxe","commits":1,"lines":19},{"name":"Deepak Kapoor","commits":1,"lines":15},{"name":"Fishrock123","commits":1,"lines":14},{"name":"Ayoub Mabrouk","commits":1,"lines":11},{"name":"silentjohnny","commits":1,"lines":11},{"name":"Abderrahmenla","commits":1,"lines":8},{"name":"Ángel Sanz","commits":1,"lines":8},{"name":"Rakesh Bisht","commits":2,"lines":7},{"name":"riadh","commits":2,"lines":7},{"name":"Jon Koops","commits":1,"lines":7},{"name":"agchou","commits":1,"lines":6},{"name":"Alexander Pirsig","commits":1,"lines":6},{"name":"Shivam Sharma","commits":2,"lines":4},{"name":"Nadav Ivgi","commits":1,"lines":4},{"name":"Thom Seddon","commits":1,"lines":4},{"name":"Ulises Gascón","commits":1,"lines":2},{"name":"Chris de Almeida","commits":1,"lines":2},{"name":"Bhavya Dhiman","commits":1,"lines":2},{"name":"huaoguo","commits":1,"lines":2},{"name":"Vladimir Grinenko","commits":1,"lines":2},{"name":"刘星","commits":1,"lines":2},{"name":"Josh Dague","commits":1,"lines":2},{"name":"Phillip Barta","commits":1,"lines":1},{"name":"Hashen","commits":1,"lines":1},{"name":"Eric Willis","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.454,"lastChange":1764620855000,"firstChange":1296793242000,"monthly":[2,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.947,"fixes":0.702,"diffusion":0.546,"churnRank":0.93,"complexityRank":0.947},"risk":81,"weather":"storm","reasons":["Changes a lot: 107 commits (top 7% of 58 files)","Complex: 120 lines, nested up to 3 levels (top 5%)","14 bug-fix commits touched it","34 people edit it and no one owns more than 45%"]},{"path":"examples/auth/index.js","language":"JavaScript","loc":88,"complexity":97,"meanIndent":1.1,"maxIndent":5,"imports":[],"revisions":46,"churn":543,"fixes":5,"authors":[{"name":"Tj Holowaychuk","commits":22,"lines":380},{"name":"Robert Sköld","commits":4,"lines":60},{"name":"Douglas Christopher Wilson","commits":10,"lines":39},{"name":"sakateka","commits":3,"lines":22},{"name":"agchou","commits":1,"lines":20},{"name":"Roman Shtylman","commits":1,"lines":11},{"name":"chainhelen","commits":1,"lines":3},{"name":"Sam Tucker-Davis","commits":1,"lines":2},{"name":"Szymon Łągiewka","commits":1,"lines":2},{"name":"Blake Embrey","commits":1,"lines":2},{"name":"Alejandro Estrada","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.7,"lastChange":1772373302000,"firstChange":1285176975000,"monthly":[0,0,0,1,0,0,0,0,0,0,0,0],"components":{"hotspot":0.895,"fixes":0.912,"diffusion":0.3,"churnRank":0.895,"complexityRank":0.877},"risk":81,"weather":"storm","reasons":["Changes a lot: 46 commits (top 10% of 58 files)","Complex: 88 lines, nested up to 5 levels (top 12%)","5 bug-fix commits touched it"]},{"path":"examples/mvc/lib/boot.js","language":"JavaScript","loc":63,"complexity":197,"meanIndent":3.13,"maxIndent":5,"imports":[],"revisions":13,"churn":181,"fixes":5,"authors":[{"name":"Tj Holowaychuk","commits":5,"lines":90},{"name":"chainhelen","commits":1,"lines":35},{"name":"Douglas Christopher Wilson","commits":3,"lines":30},{"name":"agchou","commits":1,"lines":19},{"name":"Szymon Łągiewka","commits":1,"lines":4},{"name":"Dmitriy","commits":1,"lines":2},{"name":"Jan Buschtöns","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.497,"lastChange":1736531624000,"firstChange":1335437629000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.833,"fixes":0.86,"diffusion":0.503,"churnRank":0.614,"complexityRank":0.965},"risk":79,"weather":"rain","reasons":["Complex: 63 lines, nested up to 5 levels (top 4%)","5 bug-fix commits touched it","7 people edit it and no one owns more than 50%"]},{"path":"examples/downloads/index.js","language":"JavaScript","loc":25,"complexity":23,"meanIndent":0.92,"maxIndent":2,"imports":[],"revisions":28,"churn":246,"fixes":7,"authors":[{"name":"Tj Holowaychuk","commits":11,"lines":154},{"name":"Douglas Christopher Wilson","commits":8,"lines":44},{"name":"Robert Sköld","commits":1,"lines":14},{"name":"agchou","commits":1,"lines":9},{"name":"KoyamaSohei","commits":1,"lines":7},{"name":"chainhelen","commits":1,"lines":6},{"name":"Wes Todd","commits":1,"lines":4},{"name":"Andy VanWagoner","commits":1,"lines":3},{"name":"Szymon Łągiewka","commits":1,"lines":2},{"name":"Alvin Smith","commits":1,"lines":2},{"name":"刘星","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.626,"lastChange":1736531624000,"firstChange":1284830497000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.749,"fixes":0.93,"diffusion":0.374,"churnRank":0.86,"complexityRank":0.667},"risk":75,"weather":"rain","reasons":["Changes a lot: 28 commits (top 14% of 58 files)","7 bug-fix commits touched it"]},{"path":"lib/view.js","language":"JavaScript","loc":90,"complexity":108,"meanIndent":1.2,"maxIndent":3,"imports":[],"revisions":104,"churn":2167,"fixes":25,"authors":[{"name":"Tj Holowaychuk","commits":87,"lines":1906},{"name":"Douglas Christopher Wilson","commits":8,"lines":218},{"name":"agchou","commits":1,"lines":16},{"name":"Thom Seddon","commits":1,"lines":8},{"name":"Szymon Łągiewka","commits":1,"lines":4},{"name":"Pravdomil","commits":1,"lines":4},{"name":"Nicholas Kinsey","commits":1,"lines":4},{"name":"Tobias Speicher","commits":1,"lines":2},{"name":"Eric Ferraiuolo","commits":1,"lines":2},{"name":"Pero Pejovic","commits":1,"lines":2},{"name":"Forbes Lindesay","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.88,"lastChange":1736531624000,"firstChange":1296793242000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.839,"fixes":0.807,"diffusion":0.12,"churnRank":0.912,"complexityRank":0.912},"risk":72,"weather":"rain","reasons":["Changes a lot: 104 commits (top 9% of 58 files)","Complex: 90 lines, nested up to 3 levels (top 9%)","25 bug-fix commits touched it"]},{"path":"examples/error-pages/index.js","language":"JavaScript","loc":47,"complexity":34,"meanIndent":0.72,"maxIndent":3,"imports":[],"revisions":35,"churn":552,"fixes":7,"authors":[{"name":"Tj Holowaychuk","commits":21,"lines":405},{"name":"Roman Shtylman","commits":2,"lines":66},{"name":"Tom Hosford","commits":1,"lines":25},{"name":"Douglas Christopher Wilson","commits":5,"lines":18},{"name":"Robert Sköld","commits":1,"lines":14},{"name":"agchou","commits":1,"lines":10},{"name":"nickjj","commits":1,"lines":5},{"name":"Alejandro Estrada","commits":1,"lines":4},{"name":"chainhelen","commits":1,"lines":3},{"name":"Szymon Łągiewka","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.734,"lastChange":1736531624000,"firstChange":1279152557000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.763,"fixes":0.789,"diffusion":0.266,"churnRank":0.877,"complexityRank":0.772},"risk":70,"weather":"rain","reasons":["Changes a lot: 35 commits (top 12% of 58 files)","7 bug-fix commits touched it"]},{"path":"examples/markdown/index.js","language":"JavaScript","loc":28,"complexity":17,"meanIndent":0.61,"maxIndent":3,"imports":[],"revisions":18,"churn":172,"fixes":4,"authors":[{"name":"Tj Holowaychuk","commits":7,"lines":65},{"name":"Robert Sköld","commits":1,"lines":52},{"name":"Douglas Christopher Wilson","commits":3,"lines":19},{"name":"agchou","commits":1,"lines":15},{"name":"Joe McCann","commits":1,"lines":6},{"name":"Szymon Łągiewka","commits":1,"lines":4},{"name":"Caridy Patino","commits":1,"lines":4},{"name":"chainhelen","commits":1,"lines":3},{"name":"Rakesh Bisht","commits":1,"lines":2},{"name":"Steve Bartnesky","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.378,"lastChange":1736531624000,"firstChange":1299119856000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.681,"fixes":0.772,"diffusion":0.622,"churnRank":0.702,"complexityRank":0.588},"risk":70,"weather":"rain","reasons":["4 bug-fix commits touched it","10 people edit it and no one owns more than 38%"]},{"path":"examples/view-locals/index.js","language":"JavaScript","loc":80,"complexity":82,"meanIndent":1.02,"maxIndent":4,"imports":["examples/view-locals/user.js"],"revisions":12,"churn":241,"fixes":2,"authors":[{"name":"Tj Holowaychuk","commits":5,"lines":202},{"name":"Jamie Barton","commits":1,"lines":11},{"name":"agchou","commits":1,"lines":11},{"name":"Douglas Christopher Wilson","commits":2,"lines":9},{"name":"Rakesh Bisht","commits":1,"lines":4},{"name":"Szymon Łągiewka","commits":1,"lines":2},{"name":"Alejandro Estrada","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.838,"lastChange":1736531624000,"firstChange":1336062914000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.824,"fixes":0.754,"diffusion":0.162,"churnRank":0.57,"complexityRank":0.842},"risk":70,"weather":"rain","reasons":["Complex: 80 lines, nested up to 4 levels (top 16%)","2 bug-fix commits touched it"]},{"path":"examples/view-constructor/github-view.js","language":"JavaScript","loc":28,"complexity":30,"meanIndent":1.07,"maxIndent":3,"imports":[],"revisions":6,"churn":73,"fixes":3,"authors":[{"name":"Caridy Patino","commits":1,"lines":52},{"name":"Douglas Christopher Wilson","commits":2,"lines":8},{"name":"agchou","commits":1,"lines":7},{"name":"Szymon Łągiewka","commits":1,"lines":4},{"name":"Owen Luke","commits":1,"lines":2}],"mainAuthor":"Caridy Patino","ownership":0.712,"lastChange":1736531624000,"firstChange":1365872030000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.719,"fixes":0.877,"diffusion":0.288,"churnRank":0.377,"complexityRank":0.737},"risk":70,"weather":"rain","reasons":["3 bug-fix commits touched it"]},{"path":"examples/ejs/index.js","language":"JavaScript","loc":24,"complexity":13,"meanIndent":0.54,"maxIndent":2,"imports":[],"revisions":22,"churn":155,"fixes":4,"authors":[{"name":"Tj Holowaychuk","commits":13,"lines":120},{"name":"sakateka","commits":1,"lines":16},{"name":"Douglas Christopher Wilson","commits":2,"lines":5},{"name":"Jamie Barton","commits":1,"lines":4},{"name":"chainhelen","commits":1,"lines":3},{"name":"Sam Tucker-Davis","commits":1,"lines":2},{"name":"Szymon Łągiewka","commits":1,"lines":2},{"name":"Hung HOANG","commits":1,"lines":2},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.774,"lastChange":1772373302000,"firstChange":1279231142000,"monthly":[0,0,0,1,0,0,0,0,0,0,0,0],"components":{"hotspot":0.663,"fixes":0.895,"diffusion":0.226,"churnRank":0.789,"complexityRank":0.491},"risk":67,"weather":"rain","reasons":["4 bug-fix commits touched it"]},{"path":"examples/mvc/index.js","language":"JavaScript","loc":47,"complexity":23,"meanIndent":0.49,"maxIndent":2,"imports":["examples/mvc/lib/boot.js"],"revisions":23,"churn":236,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":6,"lines":147},{"name":"Douglas Christopher Wilson","commits":9,"lines":38},{"name":"Roman Shtylman","commits":1,"lines":15},{"name":"Fernando Silveira","commits":2,"lines":12},{"name":"Jamie Barton","commits":1,"lines":8},{"name":"chainhelen","commits":1,"lines":5},{"name":"Patrick Williams","commits":1,"lines":5},{"name":"agchou","commits":1,"lines":4},{"name":"Szymon Łągiewka","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.623,"lastChange":1736531624000,"firstChange":1335437629000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.701,"fixes":0.728,"diffusion":0.377,"churnRank":0.833,"complexityRank":0.667},"risk":66,"weather":"rain","reasons":["Changes a lot: 23 commits (top 17% of 58 files)","1 bug-fix commit touched it"]},{"path":"examples/params/index.js","language":"JavaScript","loc":43,"complexity":29,"meanIndent":0.67,"maxIndent":2,"imports":[],"revisions":15,"churn":134,"fixes":3,"authors":[{"name":"Tj Holowaychuk","commits":4,"lines":73},{"name":"Douglas Christopher Wilson","commits":6,"lines":20},{"name":"Robert Sköld","commits":1,"lines":19},{"name":"agchou","commits":1,"lines":13},{"name":"Alexandru Dragomir","commits":1,"lines":4},{"name":"Shahan Arshad","commits":1,"lines":3},{"name":"Owen Luke","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.545,"lastChange":1732738942000,"firstChange":1291685931000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.679,"fixes":0.649,"diffusion":0.455,"churnRank":0.684,"complexityRank":0.711},"risk":64,"weather":"rain","reasons":["3 bug-fix commits touched it"]},{"path":"lib/express.js","language":"JavaScript","loc":34,"complexity":16,"meanIndent":0.47,"maxIndent":2,"imports":["lib/application.js","lib/request.js","lib/response.js"],"revisions":153,"churn":1084,"fixes":10,"authors":[{"name":"Tj Holowaychuk","commits":120,"lines":815},{"name":"Douglas Christopher Wilson","commits":10,"lines":76},{"name":"Roman Shtylman","commits":4,"lines":59},{"name":"Jonathan Ong","commits":5,"lines":53},{"name":"Wes Todd","commits":1,"lines":34},{"name":"csausdev","commits":2,"lines":10},{"name":"agchou","commits":1,"lines":10},{"name":"Linus Unnebäck","commits":1,"lines":8},{"name":"Max Melentiev","commits":1,"lines":4},{"name":"Ritchie Martori","commits":1,"lines":4},{"name":"Chris Andrejewski","commits":1,"lines":3},{"name":"Szymon Łągiewka","commits":1,"lines":2},{"name":"Kent C. Dodds","commits":1,"lines":2},{"name":"Ilya Guterman","commits":1,"lines":1},{"name":"Amit Zur","commits":1,"lines":1},{"name":"ciaranj","commits":1,"lines":1},{"name":"Aaron Heckmann","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.752,"lastChange":1736531624000,"firstChange":1259371298000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.607,"fixes":0.842,"diffusion":0.248,"churnRank":0.947,"complexityRank":0.553},"risk":62,"weather":"rain","reasons":["Changes a lot: 153 commits (top 5% of 58 files)","10 bug-fix commits touched it"]},{"path":"examples/route-middleware/index.js","language":"JavaScript","loc":53,"complexity":42,"meanIndent":0.79,"maxIndent":3,"imports":["lib/express.js"],"revisions":14,"churn":188,"fixes":3,"authors":[{"name":"Tj Holowaychuk","commits":7,"lines":166},{"name":"Douglas Christopher Wilson","commits":4,"lines":13},{"name":"Alejandro Estrada","commits":1,"lines":4},{"name":"pikeas","commits":1,"lines":3},{"name":"Sam Tucker-Davis","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.883,"lastChange":1772373302000,"firstChange":1286454489000,"monthly":[0,0,0,1,0,0,0,0,0,0,0,0],"components":{"hotspot":0.833,"fixes":0.421,"diffusion":0.117,"churnRank":0.649,"complexityRank":0.807},"risk":60,"weather":"rain","reasons":["Complex: 53 lines, nested up to 3 levels (top 19%)","3 bug-fix commits touched it"]},{"path":"examples/route-separation/index.js","language":"JavaScript","loc":32,"complexity":3,"meanIndent":0.09,"maxIndent":1,"imports":["examples/route-separation/site.js","examples/route-separation/post.js","examples/route-separation/user.js"],"revisions":22,"churn":127,"fixes":6,"authors":[{"name":"Tj Holowaychuk","commits":8,"lines":56},{"name":"Douglas Christopher Wilson","commits":6,"lines":27},{"name":"agchou","commits":1,"lines":17},{"name":"Roman Shtylman","commits":1,"lines":10},{"name":"chainhelen","commits":1,"lines":5},{"name":"sakateka","commits":1,"lines":4},{"name":"Szymon Łągiewka","commits":1,"lines":2},{"name":"Wes Todd","commits":1,"lines":2},{"name":"Jamie Barton","commits":1,"lines":2},{"name":"Alex Dixon","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.441,"lastChange":1736531624000,"firstChange":1289673221000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.434,"fixes":0.825,"diffusion":0.559,"churnRank":0.789,"complexityRank":0.228},"risk":57,"weather":"cloudy","reasons":["6 bug-fix commits touched it","10 people edit it and no one owns more than 44%"]},{"path":"examples/route-separation/user.js","language":"JavaScript","loc":37,"complexity":32,"meanIndent":0.86,"maxIndent":2,"imports":[],"revisions":9,"churn":107,"fixes":3,"authors":[{"name":"Tj Holowaychuk","commits":5,"lines":96},{"name":"Douglas Christopher Wilson","commits":2,"lines":8},{"name":"Blake Embrey","commits":1,"lines":2},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.897,"lastChange":1725938935000,"firstChange":1289673221000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.671,"fixes":0.632,"diffusion":0.103,"churnRank":0.491,"complexityRank":0.754},"risk":57,"weather":"cloudy","reasons":["3 bug-fix commits touched it"]},{"path":"examples/cookies/index.js","language":"JavaScript","loc":32,"complexity":23,"meanIndent":0.72,"maxIndent":3,"imports":[],"revisions":22,"churn":225,"fixes":2,"authors":[{"name":"Tj Holowaychuk","commits":9,"lines":143},{"name":"Douglas Christopher Wilson","commits":8,"lines":33},{"name":"Roman Shtylman","commits":1,"lines":18},{"name":"agchou","commits":1,"lines":14},{"name":"Robert Sköld","commits":1,"lines":11},{"name":"Blake Embrey","commits":1,"lines":4},{"name":"Alejandro Estrada","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.636,"lastChange":1725938935000,"firstChange":1284396193000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.649,"fixes":0.439,"diffusion":0.364,"churnRank":0.789,"complexityRank":0.667},"risk":54,"weather":"cloudy","reasons":["2 bug-fix commits touched it"]},{"path":"examples/resource/index.js","language":"JavaScript","loc":70,"complexity":106,"meanIndent":1.51,"maxIndent":5,"imports":[],"revisions":20,"churn":251,"fixes":3,"authors":[{"name":"Tj Holowaychuk","commits":10,"lines":211},{"name":"Douglas Christopher Wilson","commits":7,"lines":19},{"name":"Robert Sköld","commits":1,"lines":10},{"name":"agchou","commits":1,"lines":9},{"name":"Wes Todd","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.841,"lastChange":1725922211000,"firstChange":1279729998000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.741,"fixes":0.368,"diffusion":0.159,"churnRank":0.746,"complexityRank":0.895},"risk":54,"weather":"cloudy","reasons":["Complex: 70 lines, nested up to 5 levels (top 10%)","3 bug-fix commits touched it"]},{"path":"examples/view-constructor/index.js","language":"JavaScript","loc":28,"complexity":20,"meanIndent":0.71,"maxIndent":3,"imports":["examples/view-constructor/github-view.js"],"revisions":9,"churn":80,"fixes":1,"authors":[{"name":"Caridy Patino","commits":1,"lines":47},{"name":"agchou","commits":1,"lines":17},{"name":"Douglas Christopher Wilson","commits":4,"lines":8},{"name":"Raymond Feng","commits":1,"lines":4},{"name":"Steve Bartnesky","commits":1,"lines":2},{"name":"Tj Holowaychuk","commits":1,"lines":2}],"mainAuthor":"Caridy Patino","ownership":0.588,"lastChange":1643783451000,"firstChange":1365872030000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.523,"fixes":0.526,"diffusion":0.412,"churnRank":0.491,"complexityRank":0.623},"risk":51,"weather":"cloudy","reasons":["1 bug-fix commit touched it"]},{"path":"examples/session/index.js","language":"JavaScript","loc":23,"complexity":16,"meanIndent":0.7,"maxIndent":2,"imports":[],"revisions":23,"churn":172,"fixes":8,"authors":[{"name":"Tj Holowaychuk","commits":13,"lines":122},{"name":"Douglas Christopher Wilson","commits":5,"lines":29},{"name":"Roman Shtylman","commits":2,"lines":8},{"name":"Owen Luke","commits":1,"lines":6},{"name":"sakateka","commits":1,"lines":6},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.709,"lastChange":1643783451000,"firstChange":1279320092000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.44,"fixes":0.596,"diffusion":0.291,"churnRank":0.833,"complexityRank":0.553},"risk":46,"weather":"cloudy","reasons":["Changes a lot: 23 commits (top 17% of 58 files)","8 bug-fix commits touched it"]},{"path":"examples/content-negotiation/index.js","language":"JavaScript","loc":32,"complexity":44,"meanIndent":1.38,"maxIndent":4,"imports":["examples/content-negotiation/db.js"],"revisions":14,"churn":216,"fixes":4,"authors":[{"name":"Tj Holowaychuk","commits":10,"lines":185},{"name":"Atharva","commits":1,"lines":14},{"name":"agchou","commits":1,"lines":12},{"name":"Douglas Christopher Wilson","commits":2,"lines":5}],"mainAuthor":"Tj Holowaychuk","ownership":0.856,"lastChange":1643783451000,"firstChange":1307386713000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.45,"fixes":0.614,"diffusion":0.144,"churnRank":0.649,"complexityRank":0.825},"risk":45,"weather":"cloudy","reasons":["Complex: 32 lines, nested up to 4 levels (top 18%)","4 bug-fix commits touched it"]},{"path":"examples/error/index.js","language":"JavaScript","loc":24,"complexity":10,"meanIndent":0.42,"maxIndent":2,"imports":[],"revisions":19,"churn":153,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":9,"lines":98},{"name":"Roman Shtylman","commits":2,"lines":17},{"name":"Robert Sköld","commits":1,"lines":14},{"name":"agchou","commits":1,"lines":9},{"name":"Douglas Christopher Wilson","commits":3,"lines":8},{"name":"Muhammad Saqib","commits":1,"lines":3},{"name":"Rakesh Bisht","commits":1,"lines":2},{"name":"Alejandro Estrada","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.641,"lastChange":1677079507000,"firstChange":1279036124000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.479,"fixes":0.404,"diffusion":0.359,"churnRank":0.719,"complexityRank":0.421},"risk":44,"weather":"cloudy","reasons":["1 bug-fix commit touched it"]},{"path":"examples/mvc/controllers/user/index.js","language":"JavaScript","loc":27,"complexity":17,"meanIndent":0.63,"maxIndent":2,"imports":["examples/mvc/db.js"],"revisions":7,"churn":69,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":56},{"name":"agchou","commits":1,"lines":5},{"name":"Douglas Christopher Wilson","commits":2,"lines":4},{"name":"Chris Z","commits":1,"lines":2},{"name":"Jamie Barton","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.812,"lastChange":1791313064000,"firstChange":1335437629000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,1],"components":{"hotspot":0.739,"fixes":0,"diffusion":0.188,"churnRank":0.421,"complexityRank":0.588},"risk":43,"weather":"cloudy","reasons":["Stable: little change, little complexity"]},{"path":"examples/cookie-sessions/index.js","language":"JavaScript","loc":13,"complexity":4,"meanIndent":0.31,"maxIndent":1,"imports":[],"revisions":12,"churn":123,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":3,"lines":82},{"name":"Douglas Christopher Wilson","commits":4,"lines":17},{"name":"Roman Shtylman","commits":1,"lines":10},{"name":"Dmitry Kondar","commits":1,"lines":7},{"name":"Owen Luke","commits":1,"lines":5},{"name":"Yang Wang","commits":1,"lines":1},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.667,"lastChange":1708379246000,"firstChange":1324163512000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.409,"fixes":0.456,"diffusion":0.333,"churnRank":0.57,"complexityRank":0.289},"risk":41,"weather":"cloudy","reasons":["1 bug-fix commit touched it"]},{"path":"examples/session/redis.js","language":"JavaScript","loc":25,"complexity":15,"meanIndent":0.6,"maxIndent":2,"imports":[],"revisions":10,"churn":142,"fixes":4,"authors":[{"name":"Tj Holowaychuk","commits":4,"lines":101},{"name":"Douglas Christopher Wilson","commits":4,"lines":24},{"name":"Roman Shtylman","commits":1,"lines":13},{"name":"agchou","commits":1,"lines":4}],"mainAuthor":"Tj Holowaychuk","ownership":0.711,"lastChange":1643783451000,"firstChange":1296583335000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.372,"fixes":0.544,"diffusion":0.289,"churnRank":0.526,"complexityRank":0.526},"risk":41,"weather":"cloudy","reasons":["4 bug-fix commits touched it"]},{"path":"examples/mvc/controllers/pet/index.js","language":"JavaScript","loc":21,"complexity":10,"meanIndent":0.48,"maxIndent":1,"imports":["examples/mvc/db.js"],"revisions":9,"churn":61,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":46},{"name":"Douglas Christopher Wilson","commits":4,"lines":8},{"name":"Fernando Silveira","commits":2,"lines":4},{"name":"agchou","commits":1,"lines":3}],"mainAuthor":"Tj Holowaychuk","ownership":0.754,"lastChange":1643783451000,"firstChange":1335437629000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.354,"fixes":0.579,"diffusion":0.246,"churnRank":0.491,"complexityRank":0.421},"risk":41,"weather":"cloudy","reasons":["1 bug-fix commit touched it"]},{"path":"examples/route-map/index.js","language":"JavaScript","loc":57,"complexity":91,"meanIndent":1.6,"maxIndent":5,"imports":["lib/express.js"],"revisions":8,"churn":103,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":67},{"name":"Douglas Christopher Wilson","commits":3,"lines":16},{"name":"agchou","commits":1,"lines":11},{"name":"KoyamaSohei","commits":1,"lines":7},{"name":"Alejandro Estrada","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.65,"lastChange":1643783451000,"firstChange":1340985666000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.65,"fixes":0,"diffusion":0.35,"churnRank":0.447,"complexityRank":0.86},"risk":41,"weather":"cloudy","reasons":["Complex: 57 lines, nested up to 5 levels (top 14%)"]},{"path":"examples/web-service/index.js","language":"JavaScript","loc":55,"complexity":29,"meanIndent":0.53,"maxIndent":1,"imports":[],"revisions":20,"churn":325,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":4,"lines":233},{"name":"Roman Shtylman","commits":1,"lines":45},{"name":"Douglas Christopher Wilson","commits":7,"lines":21},{"name":"Yaman Jain","commits":1,"lines":6},{"name":"agchou","commits":1,"lines":5},{"name":"Rakesh Bisht","commits":1,"lines":4},{"name":"Steven Anthony","commits":1,"lines":3},{"name":"Thomas Strauß","commits":1,"lines":2},{"name":"Aalaap Ghag","commits":1,"lines":2},{"name":"Andrew Heaney","commits":1,"lines":2},{"name":"Raymond Feng","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.717,"lastChange":1677079507000,"firstChange":1308847519000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.632,"fixes":0,"diffusion":0.283,"churnRank":0.746,"complexityRank":0.711},"risk":39,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/hello-world/index.js","language":"JavaScript","loc":10,"complexity":3,"meanIndent":0.3,"maxIndent":1,"imports":[],"revisions":12,"churn":57,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":7,"lines":36},{"name":"Douglas Christopher Wilson","commits":3,"lines":11},{"name":"Robert Sköld","commits":1,"lines":9},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.632,"lastChange":1643783451000,"firstChange":1278514141000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.346,"fixes":0.474,"diffusion":0.368,"churnRank":0.57,"complexityRank":0.228},"risk":39,"weather":"fair","reasons":["1 bug-fix commit touched it"]},{"path":"examples/vhost/index.js","language":"JavaScript","loc":28,"complexity":6,"meanIndent":0.21,"maxIndent":1,"imports":[],"revisions":14,"churn":184,"fixes":3,"authors":[{"name":"Tj Holowaychuk","commits":5,"lines":140},{"name":"Douglas Christopher Wilson","commits":3,"lines":19},{"name":"Roman Shtylman","commits":2,"lines":8},{"name":"joshlangner","commits":1,"lines":8},{"name":"agchou","commits":1,"lines":4},{"name":"colynb","commits":1,"lines":3},{"name":"Diogo Resende","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.761,"lastChange":1643783451000,"firstChange":1295977082000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.31,"fixes":0.561,"diffusion":0.239,"churnRank":0.649,"complexityRank":0.342},"risk":37,"weather":"fair","reasons":["3 bug-fix commits touched it"]},{"path":"examples/search/public/index.html","language":"HTML","loc":21,"complexity":20,"meanIndent":0.95,"maxIndent":3,"imports":[],"revisions":3,"churn":25,"fixes":0,"authors":[{"name":"Jamie Barton","commits":1,"lines":20},{"name":"Hashen","commits":1,"lines":4},{"name":"Aditya Srivastava","commits":1,"lines":1}],"mainAuthor":"Jamie Barton","ownership":0.8,"lastChange":1647803673000,"firstChange":1488410556000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.563,"fixes":0,"diffusion":0.2,"churnRank":0.114,"complexityRank":0.623},"risk":34,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/search/public/client.js","language":"JavaScript","loc":13,"complexity":12,"meanIndent":0.92,"maxIndent":3,"imports":[],"revisions":6,"churn":21,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":14},{"name":"Douglas Christopher Wilson","commits":2,"lines":4},{"name":"Alejandro Estrada","commits":1,"lines":2},{"name":"agchou","commits":1,"lines":1},{"name":"Jamie Barton","commits":1,"lines":0}],"mainAuthor":"Tj Holowaychuk","ownership":0.636,"lastChange":1643783451000,"firstChange":1347985872000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.465,"fixes":0,"diffusion":0.364,"churnRank":0.377,"complexityRank":0.474},"risk":31,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/ejs/views/users.html","language":"HTML","loc":8,"complexity":4,"meanIndent":0.5,"maxIndent":2,"imports":[],"revisions":4,"churn":26,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":14},{"name":"sakateka","commits":1,"lines":8},{"name":"Aravind Nair","commits":1,"lines":4}],"mainAuthor":"Tj Holowaychuk","ownership":0.538,"lastChange":1627782855000,"firstChange":1321819150000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.202,"fixes":0.386,"diffusion":0.462,"churnRank":0.228,"complexityRank":0.289},"risk":30,"weather":"fair","reasons":["1 bug-fix commit touched it"]},{"path":"examples/route-separation/post.js","language":"JavaScript","loc":9,"complexity":4,"meanIndent":0.44,"maxIndent":1,"imports":[],"revisions":6,"churn":43,"fixes":2,"authors":[{"name":"Tj Holowaychuk","commits":4,"lines":40},{"name":"Douglas Christopher Wilson","commits":1,"lines":2},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.93,"lastChange":1643783451000,"firstChange":1289674515000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.225,"fixes":0.509,"diffusion":0.07,"churnRank":0.377,"complexityRank":0.289},"risk":29,"weather":"fair","reasons":["2 bug-fix commits touched it"]},{"path":"examples/mvc/public/style.css","language":"CSS","loc":14,"complexity":6,"meanIndent":0.43,"maxIndent":1,"imports":[],"revisions":4,"churn":64,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":3,"lines":62},{"name":"Alvin Smith","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.969,"lastChange":1545105619000,"firstChange":1282352592000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.155,"fixes":0.675,"diffusion":0.031,"churnRank":0.228,"complexityRank":0.342},"risk":29,"weather":"fair","reasons":["1 bug-fix commit touched it"]},{"path":"examples/static-files/public/js/app.js","language":"JavaScript","loc":0,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":3,"churn":5,"fixes":1,"authors":[{"name":"Alvin Smith","commits":1,"lines":2},{"name":"Douglas Christopher Wilson","commits":1,"lines":2},{"name":"Tj Holowaychuk","commits":1,"lines":1}],"mainAuthor":"Alvin Smith","ownership":0.4,"lastChange":1545105619000,"firstChange":1346687573000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0.675,"diffusion":0.6,"churnRank":0.114,"complexityRank":0},"risk":29,"weather":"fair","reasons":["1 bug-fix commit touched it","3 people edit it and no one owns more than 40%"]},{"path":"examples/static-files/index.js","language":"JavaScript","loc":15,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":8,"churn":71,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":44},{"name":"Roman Shtylman","commits":2,"lines":13},{"name":"Hamza","commits":1,"lines":7},{"name":"agchou","commits":1,"lines":3},{"name":"Szymon Łągiewka","commits":1,"lines":2},{"name":"Douglas Christopher Wilson","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":0.62,"lastChange":1736531624000,"firstChange":1346687573000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0.728,"diffusion":0.38,"churnRank":0.447,"complexityRank":0},"risk":28,"weather":"fair","reasons":["1 bug-fix commit touched it"]},{"path":"examples/online/index.js","language":"JavaScript","loc":26,"complexity":14,"meanIndent":0.54,"maxIndent":2,"imports":[],"revisions":6,"churn":79,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":56},{"name":"agchou","commits":1,"lines":9},{"name":"Douglas Christopher Wilson","commits":2,"lines":8},{"name":"Owen Luke","commits":1,"lines":6}],"mainAuthor":"Tj Holowaychuk","ownership":0.709,"lastChange":1643783451000,"firstChange":1344942835000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.412,"fixes":0,"diffusion":0.291,"churnRank":0.377,"complexityRank":0.509},"risk":27,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/route-separation/site.js","language":"JavaScript","loc":4,"complexity":1,"meanIndent":0.25,"maxIndent":1,"imports":[],"revisions":5,"churn":19,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":14},{"name":"Douglas Christopher Wilson","commits":2,"lines":4},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.737,"lastChange":1643783451000,"firstChange":1289673221000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.22,"fixes":0.351,"diffusion":0.263,"churnRank":0.325,"complexityRank":0.132},"risk":27,"weather":"fair","reasons":["1 bug-fix commit touched it"]},{"path":"examples/view-locals/user.js","language":"JavaScript","loc":23,"complexity":11,"meanIndent":0.48,"maxIndent":2,"imports":[],"revisions":4,"churn":38,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":32},{"name":"Muhammad Saqib","commits":1,"lines":3},{"name":"Douglas Christopher Wilson","commits":1,"lines":2},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.842,"lastChange":1643783451000,"firstChange":1336062914000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.38,"fixes":0,"diffusion":0.158,"churnRank":0.228,"complexityRank":0.456},"risk":23,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/mvc/controllers/main/index.js","language":"JavaScript","loc":4,"complexity":1,"meanIndent":0.25,"maxIndent":1,"imports":[],"revisions":4,"churn":9,"fixes":0,"authors":[{"name":"Douglas Christopher Wilson","commits":2,"lines":4},{"name":"Tj Holowaychuk","commits":1,"lines":4},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Douglas Christopher Wilson","ownership":0.444,"lastChange":1643783451000,"firstChange":1335437629000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.228,"fixes":0,"diffusion":0.556,"churnRank":0.228,"complexityRank":0.132},"risk":21,"weather":"fair","reasons":["3 people edit it and no one owns more than 44%"]},{"path":"examples/multi-router/index.js","language":"JavaScript","loc":12,"complexity":3,"meanIndent":0.25,"maxIndent":1,"imports":["examples/multi-router/controllers/api_v1.js","examples/multi-router/controllers/api_v2.js"],"revisions":3,"churn":20,"fixes":0,"authors":[{"name":"Josemar Magalhaes","commits":1,"lines":16},{"name":"Douglas Christopher Wilson","commits":1,"lines":2},{"name":"Logan Ripplinger","commits":1,"lines":2}],"mainAuthor":"Josemar Magalhaes","ownership":0.8,"lastChange":1643783451000,"firstChange":1415577673000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.329,"fixes":0,"diffusion":0.2,"churnRank":0.114,"complexityRank":0.228},"risk":21,"weather":"fair","reasons":["Stable: little change, little complexity"]},{"path":"examples/route-separation/public/style.css","language":"CSS","loc":24,"complexity":10,"meanIndent":0.42,"maxIndent":1,"imports":[],"revisions":3,"churn":28,"fixes":1,"authors":[{"name":"Tj Holowaychuk","commits":3,"lines":28}],"mainAuthor":"Tj Holowaychuk","ownership":1,"lastChange":1349836312000,"firstChange":1289673221000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.122,"fixes":0.491,"diffusion":0,"churnRank":0.114,"complexityRank":0.421},"risk":21,"weather":"fair","reasons":["1 bug-fix commit touched it"]},{"path":"examples/mvc/controllers/user-pet/index.js","language":"JavaScript","loc":15,"complexity":9,"meanIndent":0.6,"maxIndent":1,"imports":["examples/mvc/db.js"],"revisions":4,"churn":24,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":17},{"name":"Douglas Christopher Wilson","commits":2,"lines":4},{"name":"agchou","commits":1,"lines":3}],"mainAuthor":"Tj Holowaychuk","ownership":0.708,"lastChange":1643783451000,"firstChange":1335437629000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.27,"fixes":0,"diffusion":0.292,"churnRank":0.228,"complexityRank":0.377},"risk":19,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/ejs/public/stylesheets/style.css","language":"CSS","loc":4,"complexity":2,"meanIndent":0.5,"maxIndent":1,"imports":[],"revisions":4,"churn":8,"fixes":0,"authors":[{"name":"sakateka","commits":1,"lines":3},{"name":"Tj Holowaychuk","commits":1,"lines":3},{"name":"Lutger Kunst","commits":1,"lines":2},{"name":"Jamie Barton","commits":1,"lines":0}],"mainAuthor":"sakateka","ownership":0.333,"lastChange":1627676554000,"firstChange":1278614952000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.147,"fixes":0,"diffusion":0.667,"churnRank":0.228,"complexityRank":0.175},"risk":18,"weather":"sunny","reasons":["4 people edit it and no one owns more than 33%"]},{"path":"examples/ejs/views/header.html","language":"HTML","loc":9,"complexity":4,"meanIndent":0.44,"maxIndent":1,"imports":[],"revisions":4,"churn":41,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":2,"lines":31},{"name":"Jamie Barton","commits":1,"lines":9},{"name":"Aditya Srivastava","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.756,"lastChange":1585170634000,"firstChange":1349835977000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.175,"fixes":0,"diffusion":0.244,"churnRank":0.228,"complexityRank":0.289},"risk":13,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/content-negotiation/users.js","language":"JavaScript","loc":15,"complexity":9,"meanIndent":0.6,"maxIndent":2,"imports":["examples/content-negotiation/db.js"],"revisions":2,"churn":19,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":18},{"name":"Douglas Christopher Wilson","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.947,"lastChange":1643783451000,"firstChange":1339633964000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.244,"fixes":0,"diffusion":0,"churnRank":0.053,"complexityRank":0.377},"risk":13,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/multi-router/controllers/api_v1.js","language":"JavaScript","loc":10,"complexity":2,"meanIndent":0.2,"maxIndent":1,"imports":[],"revisions":2,"churn":15,"fixes":0,"authors":[{"name":"Josemar Magalhaes","commits":1,"lines":13},{"name":"Douglas Christopher Wilson","commits":1,"lines":2}],"mainAuthor":"Josemar Magalhaes","ownership":0.867,"lastChange":1643783451000,"firstChange":1415577673000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.196,"fixes":0,"diffusion":0,"churnRank":0.053,"complexityRank":0.175},"risk":11,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/multi-router/controllers/api_v2.js","language":"JavaScript","loc":10,"complexity":2,"meanIndent":0.2,"maxIndent":1,"imports":[],"revisions":2,"churn":15,"fixes":0,"authors":[{"name":"Josemar Magalhaes","commits":1,"lines":13},{"name":"Douglas Christopher Wilson","commits":1,"lines":2}],"mainAuthor":"Josemar Magalhaes","ownership":0.867,"lastChange":1643783451000,"firstChange":1415577673000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0.196,"fixes":0,"diffusion":0,"churnRank":0.053,"complexityRank":0.175},"risk":11,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/content-negotiation/db.js","language":"JavaScript","loc":6,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":4,"churn":13,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":8},{"name":"Douglas Christopher Wilson","commits":2,"lines":4},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.615,"lastChange":1643783451000,"firstChange":1339633964000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0.385,"churnRank":0.228,"complexityRank":0},"risk":6,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"index.js","language":"JavaScript","loc":2,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":["lib/express.js"],"revisions":5,"churn":19,"fixes":0,"authors":[{"name":"Douglas Christopher Wilson","commits":3,"lines":13},{"name":"Tj Holowaychuk","commits":2,"lines":6}],"mainAuthor":"Douglas Christopher Wilson","ownership":0.684,"lastChange":1434682878000,"firstChange":1278548029000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0.316,"churnRank":0.325,"complexityRank":0},"risk":5,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/mvc/db.js","language":"JavaScript","loc":10,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":4,"churn":20,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":15},{"name":"Douglas Christopher Wilson","commits":2,"lines":4},{"name":"agchou","commits":1,"lines":1}],"mainAuthor":"Tj Holowaychuk","ownership":0.75,"lastChange":1643783451000,"firstChange":1335437629000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0.25,"churnRank":0.228,"complexityRank":0},"risk":4,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/ejs/views/footer.html","language":"HTML","loc":2,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":1,"churn":2,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":2}],"mainAuthor":"Tj Holowaychuk","ownership":1,"lastChange":1349835977000,"firstChange":1349835977000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0,"churnRank":0.009,"complexityRank":0},"risk":0,"weather":"sunny","reasons":["Stable: little change, little complexity"]},{"path":"examples/static-files/public/css/style.css","language":"CSS","loc":2,"complexity":0,"meanIndent":0,"maxIndent":0,"imports":[],"revisions":1,"churn":3,"fixes":0,"authors":[{"name":"Tj Holowaychuk","commits":1,"lines":3}],"mainAuthor":"Tj Holowaychuk","ownership":1,"lastChange":1346687573000,"firstChange":1346687573000,"monthly":[0,0,0,0,0,0,0,0,0,0,0,0],"components":{"hotspot":0,"fixes":0,"diffusion":0,"churnRank":0.009,"complexityRank":0},"risk":0,"weather":"sunny","reasons":["Stable: little change, little complexity"]}],"coupling":[{"a":"examples/mvc/index.js","b":"examples/route-separation/index.js","shared":7,"degree":0.311,"hidden":true,"sameDir":false,"strength":1.27},{"a":"examples/route-separation/index.js","b":"examples/session/index.js","shared":7,"degree":0.311,"hidden":true,"sameDir":false,"strength":1.27},{"a":"examples/session/index.js","b":"examples/session/redis.js","shared":6,"degree":0.364,"hidden":true,"sameDir":true,"strength":0.98}],"knowledge":{"busFactor":1,"folders":[{"folder":"examples/","files":51,"loc":1335,"busFactor":1,"topAuthors":[{"name":"Tj Holowaychuk","gone":true},{"name":"Douglas Christopher Wilson","gone":true},{"name":"agchou","gone":true}]},{"folder":"lib/","files":6,"loc":1139,"busFactor":1,"topAuthors":[{"name":"Tj Holowaychuk","gone":true},{"name":"Douglas Christopher Wilson","gone":true},{"name":"Jonathan Ong","gone":true}]},{"folder":"(root)","files":1,"loc":2,"busFactor":1,"topAuthors":[{"name":"Douglas Christopher Wilson","gone":true},{"name":"Tj Holowaychuk","gone":true}]}],"islands":[{"path":"lib/view.js","loc":90,"owner":"Tj Holowaychuk","share":0.88,"ownerGone":true,"risk":72},{"path":"examples/view-locals/index.js","loc":80,"owner":"Tj Holowaychuk","share":0.838,"ownerGone":true,"risk":70},{"path":"examples/resource/index.js","loc":70,"owner":"Tj Holowaychuk","share":0.841,"ownerGone":true,"risk":54},{"path":"examples/route-middleware/index.js","loc":53,"owner":"Tj Holowaychuk","share":0.883,"ownerGone":true,"risk":60}],"people":[{"name":"Tj Holowaychuk","commits":3527,"lastSeen":1392852579000,"active":false},{"name":"Douglas Christopher Wilson","commits":1161,"lastSeen":1698890917000,"active":false},{"name":"Jonathan Ong","commits":65,"lastSeen":1402011152000,"active":false},{"name":"Roman Shtylman","commits":54,"lastSeen":1399923954000,"active":false},{"name":"Aaron Heckmann","commits":52,"lastSeen":1302814102000,"active":false},{"name":"Ulises Gascón","commits":47,"lastSeen":1791550066000,"active":true},{"name":"Wes Todd","commits":42,"lastSeen":1743186556000,"active":false},{"name":"csausdev","commits":32,"lastSeen":1259662670000,"active":false},{"name":"Sebastian Beltran","commits":22,"lastSeen":1783278191000,"active":true},{"name":"Robert Sköld","commits":21,"lastSeen":1329599306000,"active":false},{"name":"Jon Church","commits":20,"lastSeen":1767653649000,"active":false},{"name":"Blake Embrey","commits":19,"lastSeen":1781577922000,"active":true},{"name":"Phillip Barta","commits":16,"lastSeen":1788872854000,"active":true},{"name":"ciaranj","commits":16,"lastSeen":1270890364000,"active":false},{"name":"Shivam Sharma","commits":8,"lastSeen":1779028992000,"active":true}]},"timeline":{"weeks":52,"commits":[0,0,2,5,2,1,1,0,0,5,5,0,4,0,1,3,1,0,0,0,0,1,1,0,0,1,0,2,0,0,0,2,4,0,1,1,0,0,0,0,0,2,0,0,3,1,1,1,6,1,1,1],"fixes":[0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0]},"skill":{"skipped":false,"cutoff":1762114526000,"horizonDays":365,"fixCommits":7,"files":59,"filesWithFutureFixes":3,"baseRate":0.05084745762711865,"topK":5,"hits":2,"precision":0.4,"lift":7.866666666666666,"top20Capture":0.8,"auc":0.9107142857142857,"aucSizeOnly":0.8541666666666666,"topFiles":[{"path":"lib/response.js","risk":92,"futureFixes":2},{"path":"lib/application.js","risk":90,"futureFixes":0},{"path":"lib/request.js","risk":83,"futureFixes":2},{"path":"lib/utils.js","risk":82,"futureFixes":0},{"path":"examples/auth/index.js","risk":82,"futureFixes":0}]},"model":{"halfLifeDays":180,"includeTests":false},"elapsedMs":1383}
+    </script>
+    <script>
+      /* Repo Forecast report: renders the embedded JSON. No dependencies. */
+(function () {
+  'use strict';
+  const D = JSON.parse(document.getElementById('forecast-data').textContent);
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (s) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmt = new Intl.NumberFormat('en-US');
+  const n = (x) => fmt.format(Math.round(x));
+  const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
+  const date = (ts) => (ts ? new Date(ts).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
+  const ago = (ts) => {
+    if (!ts) return 'never';
+    const days = Math.round((D.repo.asOf - ts) / 86400000);
+    if (days < 1) return 'same day';
+    if (days < 60) return `${days}d before`;
+    if (days < 730) return `${Math.round(days / 30)}mo before`;
+    return `${(days / 365).toFixed(1)}y before`;
+  };
+  const base = (p) => p.slice(p.lastIndexOf('/') + 1);
+  const WEATHER = {
+    storm: { icon: '⛈️', label: 'Thunderstorm' },
+    rain: { icon: '🌧️', label: 'Rain' },
+    cloudy: { icon: '⛅', label: 'Cloudy' },
+    fair: { icon: '🌤️', label: 'Fair' },
+    sunny: { icon: '☀️', label: 'Sunny' },
+  };
+  const files = D.files;
+  const byPath = new Map(files.map((f) => [f.path, f]));
+
+  // ---------- colour ----------
+  // One-hue sequential ramp (light -> dark); darker = stormier.
+  const RAMP_LIGHT = ['#e4effc', '#b6d5f8', '#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96', '#0e3d7e'];
+  // Dark mode: low values recede into the surface, high values get brighter.
+  const RAMP_DARK = ['#1e2733', '#123a6e', '#0f4a96', '#1b64be', '#2370cd', '#338ced', '#6aabf1', '#9dc8f7'];
+  const isDark = () => getComputedStyle(document.documentElement).colorScheme === 'dark';
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  function ramp(t) {
+    const r = isDark() ? RAMP_DARK : RAMP_LIGHT;
+    t = Math.max(0, Math.min(1, t)) * (r.length - 1);
+    const i = Math.min(r.length - 2, Math.floor(t));
+    const a = hex(r[i]);
+    const b = hex(r[i + 1]);
+    const f = t - i;
+    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
+  }
+  function inkOn(rgb) {
+    const [r, g, b] = rgb.match(/\d+/g).map(Number);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? '#191919' : '#ffffff';
+  }
+  const MODES = {
+    risk: { label: 'Storm risk', value: (f) => f.risk / 100, lo: 'calm', hi: 'storm' },
+    churn: { label: 'Change rate', value: (f) => f.components.churnRank, lo: 'rarely', hi: 'constantly' },
+    complexity: { label: 'Complexity', value: (f) => f.components.complexityRank, lo: 'simple', hi: 'complex' },
+    ownership: {
+      label: 'Single owner',
+      value: (f) => (f.authors.length > 0 ? f.ownership : 0),
+      lo: 'shared',
+      hi: 'one person',
+    },
+  };
+  let mode = 'risk';
+
+  // ---------- tooltip ----------
+  const tip = $('#tooltip');
+  function showTip(html, ev) {
+    tip.innerHTML = html;
+    tip.classList.add('on');
+    moveTip(ev);
+  }
+  function moveTip(ev) {
+    const pad = 14;
+    const w = tip.offsetWidth;
+    const h = tip.offsetHeight;
+    let x = ev.clientX + pad;
+    let y = ev.clientY + pad;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+    if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${y}px`;
+  }
+  const hideTip = () => tip.classList.remove('on');
+  const fileTip = (f) => `
+    <div class="t">${esc(f.path)}</div>
+    <div style="margin:4px 0 6px">${WEATHER[f.weather].icon} ${WEATHER[f.weather].label} · risk <b>${f.risk}</b></div>
+    <div class="row"><span>Commits</span><b>${n(f.revisions)}</b></div>
+    <div class="row"><span>Bug-fix commits</span><b>${n(f.fixes)}</b></div>
+    <div class="row"><span>Lines of code</span><b>${n(f.loc)}</b></div>
+    <div class="row"><span>Authors</span><b>${n(f.authors.length)}</b></div>
+    <div class="row"><span>Last change</span><b>${ago(f.lastChange)}</b></div>`;
+
+  // ---------- hero ----------
+  function renderHero() {
+    const c = D.totals.climate;
+    $('#repo-name').textContent = `· ${D.repo.name}`;
+    $('#climate-icon').textContent = c.weather.icon;
+    $('#climate-title').textContent = `${c.weather.label} in ${D.repo.name}`;
+    $('#climate-sub').textContent =
+      `${pct(c.fixRatio)} of the last ${n(c.commits)} commits (${n(c.days)} days) were bug fixes · as of ${date(D.repo.asOf)}`;
+    const wc = D.totals.weatherCounts;
+    const top = files[0];
+    const parts = [];
+    if (top) {
+      parts.push(
+        `<b>${wc.storm}</b> storm cell${wc.storm === 1 ? '' : 's'} and <b>${wc.rain}</b> rain area${wc.rain === 1 ? '' : 's'} today.`,
+      );
+      parts.push(`Strongest over <code>${esc(top.path)}</code> (risk ${top.risk}).`);
+    }
+    if (D.skill && !D.skill.skipped && D.skill.lift)
+      parts.push(
+        `Back-tested: our top ${D.skill.topK} files were <b>${D.skill.lift.toFixed(1)}×</b> more likely to need a fix.`,
+      );
+    $('#headline').innerHTML = parts.join(' ');
+    const k = D.knowledge;
+    const stats = [
+      [n(D.totals.files), 'source files'],
+      [n(D.totals.loc), 'lines of code'],
+      [n(D.totals.commits), 'commits analysed'],
+      [n(D.totals.authors), 'contributors'],
+      [n(D.totals.fixCommits), 'bug-fix commits'],
+      [k.busFactor, `bus factor ${k.busFactor <= 1 ? '⚠️' : ''}`],
+    ];
+    $('#stats').innerHTML = stats
+      .map(([v, l]) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`)
+      .join('');
+  }
+
+  // ---------- treemap ----------
+  function buildTree() {
+    const root = { name: '', path: '', children: new Map(), files: [], value: 0 };
+    for (const f of files) {
+      const parts = f.path.split('/');
+      let node = root;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!node.children.has(parts[i])) {
+          node.children.set(parts[i], {
+            name: parts[i],
+            path: parts.slice(0, i + 1).join('/'),
+            children: new Map(),
+            files: [],
+            value: 0,
+            parent: node,
+          });
+        }
+        node = node.children.get(parts[i]);
+      }
+      node.files.push(f);
+    }
+    (function sum(node) {
+      node.value = node.files.reduce((s, f) => s + Math.max(1, f.loc), 0);
+      for (const c of node.children.values()) node.value += sum(c);
+      return node.value;
+    })(root);
+    return root;
+  }
+  const tree = buildTree();
+  let zoom = tree;
+
+  // Squarified treemap (Bruls, Huizing & van Wijk).
+  function squarify(items, x, y, w, h) {
+    const out = [];
+    const total = items.reduce((s, it) => s + it.value, 0);
+    if (!total || w <= 0 || h <= 0) return out;
+    const scale = (w * h) / total;
+    const rest = items.map((it) => ({ it, area: it.value * scale }));
+    let row = [];
+    const worst = (r, side) => {
+      const s = r.reduce((a, b) => a + b.area, 0);
+      let max = 0;
+      for (const { area } of r) max = Math.max(max, (side * side * area) / (s * s), (s * s) / (side * side * area));
+      return max;
+    };
+    const layoutRow = (r) => {
+      const s = r.reduce((a, b) => a + b.area, 0);
+      if (w >= h) {
+        const cw = s / h;
+        let cy = y;
+        for (const { it, area } of r) {
+          const ch = area / cw;
+          out.push({ it, x, y: cy, w: cw, h: ch });
+          cy += ch;
+        }
+        x += cw;
+        w -= cw;
+      } else {
+        const ch = s / w;
+        let cx = x;
+        for (const { it, area } of r) {
+          const cw = area / ch;
+          out.push({ it, x: cx, y, w: cw, h: ch });
+          cx += cw;
+        }
+        y += ch;
+        h -= ch;
+      }
+    };
+    while (rest.length) {
+      const side = Math.min(w, h);
+      const next = rest[0];
+      if (!row.length || worst([...row, next], side) <= worst(row, side)) {
+        row.push(rest.shift());
+      } else {
+        layoutRow(row);
+        row = [];
+      }
+    }
+    if (row.length) layoutRow(row);
+    return out;
+  }
+
+  function collapse(node) {
+    while (node.children.size === 1 && node.files.length === 0) node = [...node.children.values()][0];
+    return node;
+  }
+
+  function renderTreemap() {
+    const box = $('#treemap');
+    const W = box.clientWidth;
+    const H = box.clientHeight;
+    const parts = [];
+    const value = MODES[mode].value;
+    function draw(node, x, y, w, h, depth) {
+      const kids = [
+        ...[...node.children.values()].map((c) => ({ kind: 'dir', node: collapse(c), label: c.name, value: c.value })),
+        ...node.files.map((f) => ({ kind: 'file', f, value: Math.max(1, f.loc) })),
+      ].sort((a, b) => b.value - a.value);
+      for (const cell of squarify(kids, x, y, w, h)) {
+        const { it } = cell;
+        if (it.kind === 'file') {
+          const fill = ramp(value(it.f));
+          parts.push(
+            `<rect class="leaf" data-path="${esc(it.f.path)}" x="${cell.x.toFixed(1)}" y="${cell.y.toFixed(1)}" width="${Math.max(0, cell.w).toFixed(1)}" height="${Math.max(0, cell.h).toFixed(1)}" fill="${fill}" rx="3"></rect>`,
+          );
+          if (cell.w > 64 && cell.h > 18) {
+            const label = base(it.f.path);
+            const max = Math.floor((cell.w - 8) / 6.6);
+            parts.push(
+              `<text class="leaf-label" x="${(cell.x + 5).toFixed(1)}" y="${(cell.y + 14).toFixed(1)}" fill="${inkOn(fill)}">${esc(label.length > max ? label.slice(0, max - 1) + '…' : label)}</text>`,
+            );
+          }
+        } else {
+          const header = cell.w > 50 && cell.h > 36 && depth < 2 ? 18 : 0;
+          const name = it.node.path.slice(node.path ? node.path.length + 1 : 0);
+          if (header) {
+            const max = Math.floor((cell.w - 8) / 6.8);
+            const text = name + '/';
+            parts.push(
+              `<rect class="folder-hit" data-dir="${esc(it.node.path)}" x="${cell.x}" y="${cell.y}" width="${cell.w}" height="${header}"></rect>`,
+              `<text class="folder-label" data-dir="${esc(it.node.path)}" x="${(cell.x + 4).toFixed(1)}" y="${(cell.y + 13).toFixed(1)}">${esc(text.length > max ? text.slice(0, max - 1) + '…' : text)}</text>`,
+            );
+          }
+          draw(it.node, cell.x + 1, cell.y + header, cell.w - 2, cell.h - header - 1, depth + 1);
+        }
+      }
+    }
+    draw(zoom, 0, 0, W, H, 0);
+    box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`;
+
+    // breadcrumbs
+    const trail = [];
+    for (let node = zoom; node; node = node.parent) trail.unshift(node);
+    $('#crumbs').innerHTML = trail
+      .map((node, i) =>
+        i === trail.length - 1
+          ? `<span>${esc(node.name || D.repo.name)}</span>`
+          : `<button type="button" data-crumb="${esc(node.path)}">${esc(node.name || D.repo.name)}</button>`,
+      )
+      .join(' / ');
+
+    const m = MODES[mode];
+    const stops = Array.from({ length: 9 }, (_, i) => ramp(i / 8)).join(',');
+    $('#legend').innerHTML = `<span>${m.lo}</span><span class="ramp" style="background:linear-gradient(90deg,${stops})"></span><span>${m.hi}</span>`;
+  }
+  function findDir(path) {
+    let node = tree;
+    if (!path) return tree;
+    for (const part of path.split('/')) node = node.children.get(part) || node;
+    return node;
+  }
+  $('#treemap').addEventListener('mousemove', (ev) => {
+    const p = ev.target.getAttribute('data-path');
+    if (p) showTip(fileTip(byPath.get(p)), ev);
+    else if (ev.target.getAttribute('data-dir')) {
+      const d = findDir(ev.target.getAttribute('data-dir'));
+      showTip(`<div class="t">${esc(d.path)}/</div><div class="muted">${n(d.value)} lines · click to zoom in</div>`, ev);
+    } else hideTip();
+  });
+  $('#treemap').addEventListener('mouseleave', hideTip);
+  $('#treemap').addEventListener('click', (ev) => {
+    const p = ev.target.getAttribute('data-path');
+    if (p) return openDrawer(p);
+    const d = ev.target.getAttribute('data-dir');
+    if (d) {
+      zoom = findDir(d);
+      hideTip();
+      renderTreemap();
+    }
+  });
+  $('#crumbs').addEventListener('click', (ev) => {
+    const c = ev.target.getAttribute('data-crumb');
+    if (c === null) return;
+    zoom = findDir(c);
+    renderTreemap();
+  });
+  $('#color-mode').addEventListener('click', (ev) => {
+    const m = ev.target.getAttribute('data-mode');
+    if (!m) return;
+    mode = m;
+    for (const b of $('#color-mode').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === ev.target));
+    renderTreemap();
+  });
+
+  // ---------- sparkline ----------
+  function spark(values, w = 96, h = 26) {
+    const max = Math.max(1, ...values);
+    const step = w / (values.length - 1 || 1);
+    const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`).join(' ');
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="Commits per month, last 12 months"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  }
+
+  // ---------- storms ----------
+  function renderStorms() {
+    const list = files.slice(0, 9);
+    $('#storm-list').innerHTML = list
+      .map(
+        (f) => `
+      <button class="storm" type="button" data-open="${esc(f.path)}">
+        <div class="wx">${WEATHER[f.weather].icon}<small class="risk-pill">${f.risk}</small></div>
+        <div>
+          <div class="p">${esc(base(f.path))}</div>
+          <div class="dir">${esc(f.path.slice(0, -base(f.path).length) || './')}</div>
+          <ul>${f.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+          <div class="spark-row" title="Commits per month, last 12 months">${spark(f.monthly, 120, 22)}<span>12-month activity</span></div>
+        </div>
+      </button>`,
+      )
+      .join('');
+  }
+
+  // ---------- skill ----------
+  function renderSkill() {
+    const s = D.skill;
+    if (!s || s.skipped) {
+      $('#skill-intro').textContent = 'Not enough history to back-test this repository.';
+      $('#skill-body').innerHTML = `<p class="note">Reason: ${esc(s ? s.reason : 'disabled')}. Repo Forecast needs at least 30 commits before the test window and a few bug fixes inside it.</p>`;
+      return;
+    }
+    $('#skill-intro').innerHTML = `We rewound the repository to <b>${date(s.cutoff)}</b>, ran the same model using only what was known then, and checked which files actually received bug fixes over the next ${s.horizonDays} days (${n(s.fixCommits)} fix commits touching ${n(s.filesWithFutureFixes)} of ${n(s.files)} files).`;
+    const aucBar = (label, v, color) =>
+      `<span>${label}</span><span class="bar"><i style="width:${v === null ? 0 : (v * 100).toFixed(1)}%;background:${color}"></i></span><b class="num">${v === null ? '—' : v.toFixed(2)}</b>`;
+    $('#skill-body').innerHTML = `
+      <div class="skill-grid">
+        <div class="stat"><div class="v">${s.lift ? s.lift.toFixed(1) + '×' : '—'}</div><div class="l">more likely to need a fix than an average file (top ${s.topK} files)</div></div>
+        <div class="stat"><div class="v">${s.hits} / ${s.topK}</div><div class="l">top-ranked files that really got a bug fix</div></div>
+        <div class="stat"><div class="v">${s.top20Capture === null ? '—' : pct(s.top20Capture)}</div><div class="l">of later bug-fix work landed in the riskiest 20% of files</div></div>
+        <div class="stat"><div class="v">${s.auc === null ? '—' : s.auc.toFixed(2)}</div><div class="l">ranking quality (AUC, 0.5 = coin flip, 1 = perfect)</div></div>
+      </div>
+      <div class="compare">
+        ${aucBar('Repo Forecast', s.auc, 'var(--accent)')}
+        ${aucBar('File size only', s.aucSizeOnly, 'var(--text-2)')}
+        ${aucBar('Coin flip', 0.5, 'var(--border)')}
+      </div>
+      <h4 class="note" style="margin:18px 0 6px">What it predicted on ${date(s.cutoff)}</h4>
+      <table><thead><tr><th>File</th><th class="num">Risk then</th><th class="num">Fix commits after</th></tr></thead><tbody>
+      ${s.topFiles
+        .map(
+          (t) =>
+            `<tr><td class="mono">${esc(t.path)}</td><td class="num">${t.risk}</td><td class="num">${t.futureFixes ? `<span class="badge hot">✓ ${t.futureFixes}</span>` : '<span class="muted">0</span>'}</td></tr>`,
+        )
+        .join('')}
+      </tbody></table>
+      <p class="note">Small samples are noisy: read the lift together with the hit count above.</p>`;
+  }
+
+  // ---------- fronts ----------
+  let frontFilter = 'hidden';
+  function renderFronts() {
+    const list = D.coupling.filter((c) => frontFilter === 'all' || c.hidden);
+    if (!list.length) {
+      $('#front-list').innerHTML = `<p class="note">No ${frontFilter === 'hidden' ? 'hidden ' : ''}change coupling found. Nice and tidy.</p>`;
+      return;
+    }
+    $('#front-list').innerHTML = list
+      .slice(0, 15)
+      .map(
+        (c) => `
+      <div class="front">
+        <div>
+          <div class="pair"><a href="#" data-open="${esc(c.a)}">${esc(c.a)}</a><span class="arrow">⇄</span><a href="#" data-open="${esc(c.b)}">${esc(c.b)}</a></div>
+          <div class="meter" title="Changed together in ${pct(c.degree)} of their commits"><i style="width:${pct(Math.min(1, c.degree))}"></i></div>
+        </div>
+        <div style="text-align:right">
+          <div><b>${n(c.shared)}</b> <span class="muted">shared commits · ${pct(c.degree)}</span></div>
+          <div style="margin-top:4px">${c.hidden ? '<span class="badge warn">no import link</span>' : '<span class="badge">imports</span>'} ${c.sameDir ? '' : '<span class="badge">cross-folder</span>'}</div>
+        </div>
+      </div>`,
+      )
+      .join('');
+  }
+  $('#front-filter').addEventListener('click', (ev) => {
+    const f = ev.target.getAttribute('data-f');
+    if (!f) return;
+    frontFilter = f;
+    for (const b of $('#front-filter').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === ev.target));
+    renderFronts();
+  });
+
+  // ---------- knowledge ----------
+  function renderKnowledge() {
+    const k = D.knowledge;
+    const bf = (v) => `<span class="badge ${v <= 1 ? 'hot' : v === 2 ? 'warn' : 'ok'}">${v <= 1 ? '⚠️ ' : ''}${v}</span>`;
+    $('#folders').innerHTML = `<table><thead><tr><th>Folder</th><th class="num">Files</th><th class="num">Lines</th><th class="num">Bus factor</th><th>Main authors</th></tr></thead><tbody>
+      ${k.folders
+        .slice(0, 12)
+        .map(
+          (f) =>
+            `<tr><td class="mono">${esc(f.folder)}</td><td class="num">${n(f.files)}</td><td class="num">${n(f.loc)}</td><td class="num">${bf(f.busFactor)}</td><td>${f.topAuthors.map((a) => `${esc(a.name)}${a.gone ? ' <span title="No commits in 6 months">⚠️</span>' : ''}`).join(', ')}</td></tr>`,
+        )
+        .join('')}</tbody></table>`;
+    $('#islands').innerHTML = k.islands.length
+      ? `<table><thead><tr><th>File</th><th>Owner</th><th class="num">Share</th></tr></thead><tbody>
+      ${k.islands
+        .map(
+          (i) =>
+            `<tr class="clickable" data-open="${esc(i.path)}"><td class="mono">${esc(i.path)}</td><td style="white-space:nowrap">${esc(i.owner)}${i.ownerGone ? ' <span title="No commits in 6 months">⚠️</span>' : ''}</td><td class="num">${pct(i.share)}</td></tr>`,
+        )
+        .join('')}</tbody></table>`
+      : '<p class="note">No knowledge islands. Knowledge is well spread.</p>';
+  }
+
+  // ---------- timeline ----------
+  function bars(values, color, label, unit) {
+    const W = 520;
+    const H = 70;
+    const max = Math.max(1, ...values);
+    const bw = W / values.length;
+    const weekStart = (i) => D.repo.asOf - (values.length - 1 - i) * 7 * 86400000;
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" width="100%" height="${H}" role="img" aria-label="${label}">
+      <line x1="0" y1="${H - 0.5}" x2="${W}" y2="${H - 0.5}" stroke="var(--border)" stroke-width="1"/>
+      ${values
+        .map((v, i) => {
+          const h = v ? Math.max(2, (v / max) * (H - 4)) : 0;
+          return `<g data-tip="${esc(`Week of ${date(weekStart(i))}: ${v} ${unit}`)}"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>${h ? `<rect x="${(i * bw + 1).toFixed(2)}" y="${(H - h).toFixed(2)}" width="${Math.max(1, bw - 2).toFixed(2)}" height="${h.toFixed(2)}" fill="${color}" rx="1.5"/>` : ''}</g>`;
+        })
+        .join('')}</svg>`;
+  }
+  function renderTimeline() {
+    const t = D.timeline;
+    const sum = (a) => a.reduce((s, x) => s + x, 0);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    const accent2 = getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim();
+    $('#timeline').innerHTML = `
+      <div class="tl-row"><div class="tl-label"><b>${n(sum(t.commits))}</b>commits</div>${bars(t.commits, accent, 'Commits per week', 'commits')}</div>
+      <div class="tl-row"><div class="tl-label"><b>${n(sum(t.fixes))}</b>bug fixes</div>${bars(t.fixes, accent2, 'Bug-fix commits per week', 'bug-fix commits')}</div>
+      <div class="tl-axis"><span>${date(D.repo.asOf - (t.weeks - 1) * 7 * 86400000)}</span><span>${date(D.repo.asOf)}</span></div>`;
+  }
+  $('#timeline').addEventListener('mousemove', (ev) => {
+    const g = ev.target.closest('[data-tip]');
+    if (g) showTip(esc(g.getAttribute('data-tip')), ev);
+    else hideTip();
+  });
+  $('#timeline').addEventListener('mouseleave', hideTip);
+
+  // ---------- table ----------
+  const COLS = [
+    { key: 'weather', label: '', get: (f) => f.risk, html: (f) => WEATHER[f.weather].icon },
+    { key: 'path', label: 'File', get: (f) => f.path, html: (f) => `<span class="mono">${esc(f.path)}</span>`, text: true },
+    { key: 'risk', label: 'Risk', get: (f) => f.risk, num: true },
+    { key: 'revisions', label: 'Commits', get: (f) => f.revisions, num: true },
+    { key: 'fixes', label: 'Fixes', get: (f) => f.fixes, num: true },
+    { key: 'loc', label: 'Lines', get: (f) => f.loc, num: true },
+    { key: 'complexity', label: 'Complexity', get: (f) => f.complexity, num: true },
+    { key: 'authors', label: 'Authors', get: (f) => f.authors.length, num: true },
+    { key: 'ownership', label: 'Top owner', get: (f) => f.ownership, html: (f) => (f.authors.length ? pct(f.ownership) : '—'), num: true },
+    { key: 'lastChange', label: 'Last change', get: (f) => f.lastChange || 0, html: (f) => ago(f.lastChange), num: true },
+  ];
+  let sortKey = 'risk';
+  let sortDir = -1;
+  function renderTable() {
+    const q = $('#file-search').value.trim().toLowerCase();
+    const col = COLS.find((c) => c.key === sortKey);
+    const rows = files
+      .filter((f) => !q || f.path.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const x = col.get(a);
+        const y = col.get(b);
+        return (col.text ? String(x).localeCompare(String(y)) : x - y) * sortDir;
+      });
+    $('#file-count').textContent = `${n(rows.length)} of ${n(files.length)} files`;
+    $('#file-table').innerHTML = `<thead><tr>${COLS.map(
+      (c) =>
+        `<th class="sortable ${c.num ? 'num' : ''}" data-sort="${c.key}" aria-sort="${c.key === sortKey ? (sortDir < 0 ? 'descending' : 'ascending') : 'none'}">${c.label}${c.key === sortKey ? (sortDir < 0 ? ' ↓' : ' ↑') : ''}</th>`,
+    ).join('')}</tr></thead><tbody>${rows
+      .slice(0, 500)
+      .map(
+        (f) =>
+          `<tr class="clickable" data-open="${esc(f.path)}">${COLS.map((c) => `<td class="${c.num ? 'num' : ''}">${c.html ? c.html(f) : n(c.get(f))}</td>`).join('')}</tr>`,
+      )
+      .join('')}</tbody>`;
+  }
+  $('#file-table').addEventListener('click', (ev) => {
+    const th = ev.target.closest('[data-sort]');
+    if (!th) return;
+    const k = th.getAttribute('data-sort');
+    if (k === sortKey) sortDir = -sortDir;
+    else {
+      sortKey = k;
+      sortDir = COLS.find((c) => c.key === k).text ? 1 : -1;
+    }
+    renderTable();
+  });
+  $('#file-search').addEventListener('input', renderTable);
+
+  // ---------- drawer ----------
+  function openDrawer(path) {
+    const f = byPath.get(path);
+    if (!f) return;
+    hideTip();
+    const w = WEATHER[f.weather];
+    const fronts = D.coupling.filter((c) => c.a === path || c.b === path);
+    const comp = (label, v, weight) =>
+      `<div class="component"><span>${label} <span class="muted">×${weight}</span></span><span class="bar"><i style="width:${(v * 100).toFixed(0)}%"></i></span><b class="num">${(v * 100).toFixed(0)}</b></div>`;
+    const months = f.monthly;
+    const maxM = Math.max(1, ...months);
+    $('#drawer').innerHTML = `
+      <button class="icon-btn" type="button" id="drawer-close" style="float:right" aria-label="Close">✕</button>
+      <h3>${esc(f.path)}</h3>
+      <div class="muted">${esc(f.language)} · last changed ${f.lastChange ? (ago(f.lastChange) === 'same day' ? 'on the day of the latest commit' : ago(f.lastChange).replace('before', 'before the latest commit')) : 'before the analysed period'}</div>
+      <div style="display:flex;align-items:center;gap:12px;margin:16px 0">
+        <span style="font-size:48px;line-height:1">${w.icon}</span>
+        <div><div style="font-size:26px;font-weight:700">Risk ${f.risk}</div><div class="muted">${w.label}</div></div>
+      </div>
+      <div class="kv">
+        <div class="stat"><div class="v">${n(f.revisions)}</div><div class="l">commits</div></div>
+        <div class="stat"><div class="v">${n(f.fixes)}</div><div class="l">bug-fix commits</div></div>
+        <div class="stat"><div class="v">${n(f.loc)}</div><div class="l">lines of code</div></div>
+        <div class="stat"><div class="v">${n(f.complexity)}</div><div class="l">complexity</div></div>
+        <div class="stat"><div class="v">${f.maxIndent}</div><div class="l">max nesting</div></div>
+        <div class="stat"><div class="v">${n(f.churn)}</div><div class="l">lines changed</div></div>
+      </div>
+      <h4>Why</h4>
+      <ul>${f.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+      <h4>What the score is made of</h4>
+      ${comp('Hotspot (change × complexity)', f.components.hotspot, 0.55)}
+      ${comp('Bug-fix history', f.components.fixes, 0.3)}
+      ${comp('No clear owner', f.components.diffusion, 0.15)}
+      <h4>Commits per month, last 12 months</h4>
+      <svg viewBox="0 0 240 60" preserveAspectRatio="none" width="100%" height="60" role="img" aria-label="Commits per month">${months
+        .map((v, i) => {
+          const h = v ? Math.max(2, (v / maxM) * 52) : 0;
+          return `<g><title>${v} commits</title><rect x="${i * 20 + 2}" y="${58 - h}" width="16" height="${h}" rx="2" fill="var(--accent)"/></g>`;
+        })
+        .join('')}<line x1="0" x2="240" y1="58.5" y2="58.5" stroke="var(--border)"/></svg>
+      <h4>Authors</h4>
+      <ul class="authors">${f.authors
+        .slice(0, 8)
+        .map((a) => `<li><span>${esc(a.name)}</span><span class="muted">${n(a.commits)} commit${a.commits === 1 ? '' : 's'} · ${n(a.lines)} lines</span></li>`)
+        .join('') || '<li class="muted">No commits in the analysed period</li>'}</ul>
+      ${
+        fronts.length
+          ? `<h4>Changes together with</h4><ul class="authors">${fronts
+              .map((c) => {
+                const other = c.a === path ? c.b : c.a;
+                return `<li><a href="#" class="mono" data-open="${esc(other)}">${esc(other)}</a><span class="muted">${pct(c.degree)}${c.hidden ? ' · no import' : ''}</span></li>`;
+              })
+              .join('')}</ul>`
+          : ''
+      }
+      ${f.imports.length ? `<h4>Imports (${f.imports.length})</h4><ul class="authors">${f.imports.slice(0, 12).map((p) => `<li><a href="#" class="mono" data-open="${esc(p)}">${esc(p)}</a></li>`).join('')}</ul>` : ''}`;
+    document.body.classList.add('drawer-open');
+    $('#drawer-close').focus();
+  }
+  const closeDrawer = () => document.body.classList.remove('drawer-open');
+  $('#drawer-bg').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (ev) => ev.key === 'Escape' && closeDrawer());
+  document.addEventListener('click', (ev) => {
+    if (ev.target.id === 'drawer-close') return closeDrawer();
+    const el = ev.target.closest('[data-open]');
+    if (el && !ev.target.closest('#treemap')) {
+      ev.preventDefault();
+      openDrawer(el.getAttribute('data-open'));
+    }
+  });
+
+  // ---------- footer & theme ----------
+  $('#footer').innerHTML = `Generated by <a href="${esc(D.tool.url)}">repo-forecast</a> ${esc(D.tool.version)} · commit <span class="mono">${esc(D.repo.head.slice(0, 10))}</span> · analysed in ${(D.elapsedMs / 1000).toFixed(1)}s · history since ${date(D.repo.firstCommit)}`;
+  $('#theme-btn').addEventListener('click', () => {
+    document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
+    renderTreemap();
+    renderTimeline();
+  });
+  let resizeTimer;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(renderTreemap, 120);
+  });
+
+  document.title = `${D.totals.climate.weather.icon} ${D.repo.name} · Repo Forecast`;
+  renderHero();
+  renderTreemap();
+  renderStorms();
+  renderSkill();
+  renderFronts();
+  renderKnowledge();
+  renderTimeline();
+  renderTable();
+})();
+
+    </script>
+  </body>
+</html>
